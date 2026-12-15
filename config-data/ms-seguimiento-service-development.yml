@@ -1,0 +1,46 @@
+server:
+  port: 8085
+
+springdoc:
+  api-docs:
+    enabled: true
+  swagger-ui:
+    enabled: true
+    path: /doc/swagger-ui.html
+
+spring:
+  web:
+    error:
+      # Incluye el texto de ResponseStatusException en la respuesta
+      include-message: always
+  # MongoDB en Docker (contenedor mongo-seguimiento, puerto 27017). Sin JPA ni datasource.
+  # En Spring Boot 4 es spring.mongodb.uri (antes spring.data.mongodb.uri).
+  # La base ms_seguimiento se crea sola con el primer documento.
+  mongodb:
+    uri: mongodb://localhost:27017/ms_seguimiento
+  cloud:
+    openfeign:
+      circuitbreaker:
+        enabled: true
+
+eureka:
+  client:
+    service-url:
+      defaultZone: http://localhost:8761/eureka/
+  instance:
+    hostname: localhost
+
+resilience4j:
+  circuitbreaker:
+    configs:
+      default:
+        sliding-window-size: 10
+        minimum-number-of-calls: 5
+        failure-rate-threshold: 50
+        wait-duration-in-open-state: 10s
+        permitted-number-of-calls-in-half-open-state: 3
+        automatic-transition-from-open-to-half-open-enabled: true
+  timelimiter:
+    configs:
+      default:
+        timeout-duration: 3s
