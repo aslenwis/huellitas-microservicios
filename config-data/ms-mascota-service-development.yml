@@ -1,5 +1,6 @@
 server:
-  # 8081 por defecto; la segunda instancia se lanza con PORT=8086 (prueba de LoadBalancer)
+  # 8081 por defecto (Swagger siempre en la misma dirección).
+  # Con PORT=0 cada instancia extra toma un puerto libre aleatorio (prueba de LoadBalancer).
   port: ${PORT:8081}
 
 springdoc:
@@ -28,3 +29,6 @@ eureka:
       defaultZone: http://localhost:8761/eureka/
   instance:
     hostname: localhost
+    # Id único por arranque. Por defecto es host:nombre:puerto y con PORT=0 todas tendrían
+    # el mismo id (puerto 0): Eureka mostraría una sola instancia.
+    instance-id: ${spring.application.name}:${random.value}

@@ -5,7 +5,7 @@ import com.ejemplo.msmascota.entity.Mascota;
 import com.ejemplo.msmascota.service.MascotaService;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
-import org.springframework.beans.factory.annotation.Value;
+import org.springframework.core.env.Environment;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.*;
 import java.util.List;
@@ -18,9 +18,9 @@ public class MascotaController {
 
     private final MascotaService mascotaService;
 
-    // Para la prueba de LoadBalancer (8081 y 8086): el log dice qué instancia atendió
-    @Value("${server.port}")
-    private String puerto;
+    // Para la prueba de LoadBalancer: el log dice qué instancia atendió.
+    // Se lee local.server.port (puerto real) porque con PORT=0 server.port vale "0".
+    private final Environment environment;
 
     @GetMapping
     public ResponseEntity<List<Mascota>> listar() {
@@ -29,7 +29,8 @@ public class MascotaController {
 
     @GetMapping("/{id}")
     public ResponseEntity<Mascota> buscar(@PathVariable Integer id) {
-        log.info("Mascota {} atendida por la instancia del puerto {}", id, puerto);
+        log.info("Mascota {} atendida por la instancia del puerto {}", id,
+                environment.getProperty("local.server.port"));
         return mascotaService.buscarPorId(id)
                 .map(ResponseEntity::ok)
                 .orElse(ResponseEntity.notFound().build());
