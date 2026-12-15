@@ -16,3 +16,7 @@ postman/
 
 # Copia de trabajo de Postman (YAML); la colección versionada es huellitas.postman_collection.json
 docs/defensa/Huellitas - Microservicios/
+
+# Instrucciones locales del asistente (no se suben)
+CLAUDE.md
+.claude/
