@@ -1,0 +1,29 @@
+server:
+  port: 8082
+
+springdoc:
+  api-docs:
+    enabled: true
+  swagger-ui:
+    enabled: true
+    path: /doc/swagger-ui.html
+
+spring:
+  jpa:
+    hibernate:
+      ddl-auto: update
+    generate-ddl: true
+    show-sql: true
+  datasource:
+    driver-class-name: com.mysql.cj.jdbc.Driver
+    # MySQL en Docker (contenedor mysql-adoptante, puerto 3307 del host)
+    url: jdbc:mysql://localhost:3307/ms_adoptante?useSSL=false&allowPublicKeyRetrieval=true
+    username: root
+    password: 12345678
+
+eureka:
+  client:
+    service-url:
+      defaultZone: http://localhost:8761/eureka/
+  instance:
+    hostname: localhost

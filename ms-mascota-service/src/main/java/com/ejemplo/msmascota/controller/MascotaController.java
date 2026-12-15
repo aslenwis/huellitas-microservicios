@@ -1,0 +1,65 @@
+package com.ejemplo.msmascota.controller;
+
+import com.ejemplo.msmascota.entity.EstadoMascota;
+import com.ejemplo.msmascota.entity.Mascota;
+import com.ejemplo.msmascota.service.MascotaService;
+import lombok.RequiredArgsConstructor;
+import lombok.extern.slf4j.Slf4j;
+import org.springframework.beans.factory.annotation.Value;
+import org.springframework.http.ResponseEntity;
+import org.springframework.web.bind.annotation.*;
+import java.util.List;
+
+@Slf4j
+@RestController
+@RequestMapping("/mascota")
+@RequiredArgsConstructor
+public class MascotaController {
+
+    private final MascotaService mascotaService;
+
+    // Para la prueba de LoadBalancer (8081 y 8086): el log dice qué instancia atendió
+    @Value("${server.port}")
+    private String puerto;
+
+    @GetMapping
+    public ResponseEntity<List<Mascota>> listar() {
+        return ResponseEntity.ok(mascotaService.listar());
+    }
+
+    @GetMapping("/{id}")
+    public ResponseEntity<Mascota> buscar(@PathVariable Integer id) {
+        log.info("Mascota {} atendida por la instancia del puerto {}", id, puerto);
+        return mascotaService.buscarPorId(id)
+                .map(ResponseEntity::ok)
+                .orElse(ResponseEntity.notFound().build());
+    }
+
+    @PostMapping
+    public ResponseEntity<Mascota> guardar(@RequestBody Mascota mascota) {
+        return ResponseEntity.ok(mascotaService.guardar(mascota));
+    }
+
+    @PutMapping("/{id}")
+    public ResponseEntity<Mascota> actualizar(@PathVariable Integer id,
+                                              @RequestBody Mascota mascota) {
+        return mascotaService.actualizar(id, mascota)
+                .map(ResponseEntity::ok)
+                .orElse(ResponseEntity.notFound().build());
+    }
+
+    // PUT /mascota/{id}/estado?estado=ADOPTADA  (lo llamará ms-adopcion al aprobar)
+    @PutMapping("/{id}/estado")
+    public ResponseEntity<Mascota> cambiarEstado(@PathVariable Integer id,
+                                                 @RequestParam EstadoMascota estado) {
+        return mascotaService.cambiarEstado(id, estado)
+                .map(ResponseEntity::ok)
+                .orElse(ResponseEntity.notFound().build());
+    }
+
+    @DeleteMapping("/{id}")
+    public ResponseEntity<Void> eliminar(@PathVariable Integer id) {
+        mascotaService.eliminar(id);
+        return ResponseEntity.noContent().build();
+    }
+}

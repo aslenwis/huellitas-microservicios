@@ -1,0 +1,30 @@
+server:
+  # 8081 por defecto; la segunda instancia se lanza con PORT=8086 (prueba de LoadBalancer)
+  port: ${PORT:8081}
+
+springdoc:
+  api-docs:
+    enabled: true
+  swagger-ui:
+    enabled: true
+    path: /doc/swagger-ui.html
+
+spring:
+  jpa:
+    hibernate:
+      ddl-auto: update
+    generate-ddl: true
+    show-sql: true
+  datasource:
+    driver-class-name: org.postgresql.Driver
+    # PostgreSQL en Docker (contenedor postgres-mascota, puerto 5433 del host)
+    url: jdbc:postgresql://localhost:5433/ms_mascota
+    username: postgres
+    password: 12345678
+
+eureka:
+  client:
+    service-url:
+      defaultZone: http://localhost:8761/eureka/
+  instance:
+    hostname: localhost
