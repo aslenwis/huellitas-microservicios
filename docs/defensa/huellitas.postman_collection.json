@@ -1,0 +1,1120 @@
+{
+  "info": {
+    "name": "Huellitas - Microservicios",
+    "description": "Pruebas del backend de Huellitas a través del Gateway (8080).\nEjecutar las carpetas en orden: cada petición guarda los IDs en variables de la colección.\nOrden de arranque: Docker → config → eureka → microservicios → gateway.",
+    "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
+  },
+  "item": [
+    {
+      "name": "0. Infraestructura",
+      "item": [
+        {
+          "name": "Config Server: config de ms-mascota-service",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": "{{config}}/ms-mascota-service/development",
+            "description": "El Config Server (7070, Basic Auth root/123456) lee config-data/ desde GitHub.",
+            "auth": {
+              "type": "basic",
+              "basic": [
+                {
+                  "key": "username",
+                  "value": "root",
+                  "type": "string"
+                },
+                {
+                  "key": "password",
+                  "value": "123456",
+                  "type": "string"
+                }
+              ]
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Status 200', () => pm.response.to.have.status(200));",
+                  "pm.test('Viene de GitHub (config-data)', () => pm.expect(pm.response.text()).to.include('huellitas-microservicios'));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Eureka: servicios registrados",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{eureka}}/eureka/apps",
+            "description": "Eureka (8761). Cada instancia aparece con su puerto."
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Status 200', () => pm.response.to.have.status(200));",
+                  "const apps = pm.response.json().applications.application.map(a => a.name);",
+                  "console.log('Registrados:', apps);",
+                  "pm.test('Mascota registrada', () => pm.expect(apps).to.include('MS-MASCOTA-SERVICE'));"
+                ]
+              }
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "1. Mascota (PostgreSQL)",
+      "item": [
+        {
+          "name": "Crear mascota",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{gateway}}/mascota",
+            "description": "Sin 'id': el backend lo ignora igual. Toda mascota nueva queda DISPONIBLE.",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"nombre\": \"Rocky\",\n  \"especie\": \"Perro\",\n  \"raza\": \"Mestizo\",\n  \"edad\": 2,\n  \"sexo\": \"Macho\",\n  \"fotoUrl\": \"https://images.dog.ceo/breeds/mix/piper.jpg\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Status 200', () => pm.response.to.have.status(200));",
+                  "pm.collectionVariables.set('mascotaId', pm.response.json().id);",
+                  "pm.test('estado = DISPONIBLE', () => pm.expect(pm.response.json().estado).to.eql('DISPONIBLE'));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Crear mascota 2 (para el rechazo)",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{gateway}}/mascota",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"nombre\": \"Michi\",\n  \"especie\": \"Gato\",\n  \"raza\": \"Siamés\",\n  \"edad\": 1,\n  \"sexo\": \"Hembra\",\n  \"fotoUrl\": \"https://cdn2.thecatapi.com/images/ai6.jpg\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Status 200', () => pm.response.to.have.status(200));",
+                  "pm.collectionVariables.set('mascota2Id', pm.response.json().id);"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Listar mascotas",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": "{{gateway}}/mascota"
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Status 200', () => pm.response.to.have.status(200));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Buscar mascota",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": "{{gateway}}/mascota/{{mascotaId}}"
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Status 200', () => pm.response.to.have.status(200));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Actualizar mascota (sin estado: lo conserva)",
+          "request": {
+            "method": "PUT",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{gateway}}/mascota/{{mascotaId}}",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"nombre\": \"Rocky\",\n  \"especie\": \"Perro\",\n  \"raza\": \"Mestizo\",\n  \"edad\": 3,\n  \"sexo\": \"Macho\",\n  \"fotoUrl\": \"https://images.dog.ceo/breeds/mix/piper.jpg\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Status 200', () => pm.response.to.have.status(200));",
+                  "pm.test('estado = DISPONIBLE', () => pm.expect(pm.response.json().estado).to.eql('DISPONIBLE'));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Buscar mascota inexistente (404)",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": "{{gateway}}/mascota/999999"
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Status 404', () => pm.response.to.have.status(404));"
+                ]
+              }
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "2. Adoptante (MySQL)",
+      "item": [
+        {
+          "name": "Crear adoptante",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{gateway}}/adoptante",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"dni\": \"{{dni}}\",\n  \"nombres\": \"Ana\",\n  \"apellidos\": \"Quispe Mamani\",\n  \"telefono\": \"951000111\",\n  \"correo\": \"ana@correo.com\",\n  \"direccion\": \"Jr. Lima 123, Juliaca\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "prerequest",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "// DNI aleatorio de 8 dígitos para poder repetir la colección sin chocar con el UNIQUE",
+                  "pm.collectionVariables.set('dni', String(Math.floor(10000000 + Math.random() * 89999999)));"
+                ]
+              }
+            },
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Status 200', () => pm.response.to.have.status(200));",
+                  "pm.collectionVariables.set('adoptanteId', pm.response.json().id);"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Crear adoptante con DNI repetido (409)",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{gateway}}/adoptante",
+            "description": "La columna dni es UNIQUE; el controller responde 409 Conflict antes de llegar a la BD.",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"dni\": \"{{dni}}\",\n  \"nombres\": \"Otra\",\n  \"apellidos\": \"Persona\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Status 409', () => pm.response.to.have.status(409));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Listar adoptantes",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": "{{gateway}}/adoptante"
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Status 200', () => pm.response.to.have.status(200));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Buscar adoptante",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": "{{gateway}}/adoptante/{{adoptanteId}}"
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Status 200', () => pm.response.to.have.status(200));"
+                ]
+              }
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "3. Adopción: flujo principal (PostgreSQL + Feign)",
+      "item": [
+        {
+          "name": "Crear solicitud (PENDIENTE)",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{gateway}}/adopcion",
+            "description": "Paso 1: ms-adopcion valida por Feign que la mascota existe y está DISPONIBLE y que el adoptante existe.",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"mascotaId\": {{mascotaId}},\n  \"adoptanteId\": {{adoptanteId}},\n  \"observacion\": \"Tiene patio amplio\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Status 200', () => pm.response.to.have.status(200));",
+                  "pm.collectionVariables.set('adopcionId', pm.response.json().id);",
+                  "pm.test('estado = PENDIENTE', () => pm.expect(pm.response.json().estado).to.eql('PENDIENTE'));",
+                  "pm.test('Mascota llenada por Feign', () => pm.expect(pm.response.json().mascota.nombre).to.eql('Rocky'));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Crear solicitud con mascota inexistente (400)",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{gateway}}/adopcion",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"mascotaId\": 999999,\n  \"adoptanteId\": {{adoptanteId}}\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Status 400', () => pm.response.to.have.status(400));",
+                  "pm.test('Mensaje: No existe la mascota', () => pm.expect(pm.response.json().message).to.include('No existe la mascota'));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Listar solicitudes (con mascota y adoptante)",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": "{{gateway}}/adopcion",
+            "description": "Paso 2: cada solicitud trae mascota y adoptante (@Transient) llenados por Feign."
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Status 200', () => pm.response.to.have.status(200));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Aprobar solicitud",
+          "request": {
+            "method": "PUT",
+            "header": [],
+            "url": "{{gateway}}/adopcion/{{adopcionId}}/aprobar",
+            "description": "Paso 3: PUT por Feign a ms-mascota (estado=ADOPTADA) y luego la solicitud pasa a APROBADA."
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Status 200', () => pm.response.to.have.status(200));",
+                  "pm.test('estado = APROBADA', () => pm.expect(pm.response.json().estado).to.eql('APROBADA'));",
+                  "pm.test('Mascota ADOPTADA', () => pm.expect(pm.response.json().mascota.estado).to.eql('ADOPTADA'));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Ver mascota: ahora ADOPTADA",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": "{{gateway}}/mascota/{{mascotaId}}"
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Status 200', () => pm.response.to.have.status(200));",
+                  "pm.test('estado = ADOPTADA', () => pm.expect(pm.response.json().estado).to.eql('ADOPTADA'));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Nueva solicitud para mascota adoptada (400)",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{gateway}}/adopcion",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"mascotaId\": {{mascotaId}},\n  \"adoptanteId\": {{adoptanteId}}\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Status 400', () => pm.response.to.have.status(400));",
+                  "pm.test('Mensaje: no está disponible', () => pm.expect(pm.response.json().message).to.include('no está disponible'));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Aprobar otra vez (400)",
+          "request": {
+            "method": "PUT",
+            "header": [],
+            "url": "{{gateway}}/adopcion/{{adopcionId}}/aprobar"
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Status 400', () => pm.response.to.have.status(400));",
+                  "pm.test('Mensaje: ya fue APROBADA', () => pm.expect(pm.response.json().message).to.include('ya fue APROBADA'));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Crear solicitud 2 (para rechazar)",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{gateway}}/adopcion",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"mascotaId\": {{mascota2Id}},\n  \"adoptanteId\": {{adoptanteId}}\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Status 200', () => pm.response.to.have.status(200));",
+                  "pm.collectionVariables.set('adopcion2Id', pm.response.json().id);"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Rechazar solicitud 2",
+          "request": {
+            "method": "PUT",
+            "header": [],
+            "url": "{{gateway}}/adopcion/{{adopcion2Id}}/rechazar?observacion=No cuenta con espacio"
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Status 200', () => pm.response.to.have.status(200));",
+                  "pm.test('estado = RECHAZADA', () => pm.expect(pm.response.json().estado).to.eql('RECHAZADA'));",
+                  "pm.test('La mascota sigue DISPONIBLE', () => pm.expect(pm.response.json().mascota.estado).to.eql('DISPONIBLE'));"
+                ]
+              }
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "4. Veterinaria (MySQL + Feign)",
+      "item": [
+        {
+          "name": "Registrar control",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{gateway}}/veterinaria",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"mascotaId\": {{mascotaId}},\n  \"fecha\": \"2026-12-01\",\n  \"tipo\": \"VACUNA\",\n  \"descripcion\": \"Vacuna antirrábica\",\n  \"veterinario\": \"Dr. Mamani\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Status 200', () => pm.response.to.have.status(200));",
+                  "pm.collectionVariables.set('controlId', pm.response.json().id);"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Historial de la mascota",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": "{{gateway}}/veterinaria/mascota/{{mascotaId}}"
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Status 200', () => pm.response.to.have.status(200));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Listar controles",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": "{{gateway}}/veterinaria"
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Status 200', () => pm.response.to.have.status(200));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Control de mascota inexistente (400)",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{gateway}}/veterinaria",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"mascotaId\": 999999,\n  \"tipo\": \"CONSULTA\",\n  \"descripcion\": \"x\",\n  \"veterinario\": \"x\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Status 400', () => pm.response.to.have.status(400));",
+                  "pm.test('Mensaje: No existe la mascota', () => pm.expect(pm.response.json().message).to.include('No existe la mascota'));"
+                ]
+              }
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "5. Seguimiento (MongoDB + Feign)",
+      "item": [
+        {
+          "name": "Seguimiento de solicitud RECHAZADA (400)",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{gateway}}/seguimiento",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"adopcionId\": {{adopcion2Id}}\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Status 400', () => pm.response.to.have.status(400));",
+                  "pm.test('Mensaje: no está APROBADA', () => pm.expect(pm.response.json().message).to.include('no está APROBADA'));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Iniciar seguimiento",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{gateway}}/seguimiento",
+            "description": "Paso 4: solo para adopciones APROBADAS. El id es un ObjectId de MongoDB (String).",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"adopcionId\": {{adopcionId}}\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Status 200', () => pm.response.to.have.status(200));",
+                  "pm.collectionVariables.set('seguimientoId', pm.response.json().id);",
+                  "pm.test('id es ObjectId (24 hex)', () => pm.expect(pm.response.json().id).to.match(/^[0-9a-f]{24}$/));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Iniciar seguimiento repetido (409)",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{gateway}}/seguimiento",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"adopcionId\": {{adopcionId}}\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Status 409', () => pm.response.to.have.status(409));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Agregar visita 1",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{gateway}}/seguimiento/{{seguimientoId}}/visita",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"fecha\": \"2026-12-20\",\n  \"estado\": \"BUENO\",\n  \"nota\": \"Se adapta bien al hogar\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Status 200', () => pm.response.to.have.status(200));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Agregar visita 2",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{gateway}}/seguimiento/{{seguimientoId}}/visita",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"fecha\": \"2027-01-20\",\n  \"estado\": \"REGULAR\",\n  \"nota\": \"Bajó un poco de peso\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Status 200', () => pm.response.to.have.status(200));",
+                  "pm.test('2 visitas embebidas', () => pm.expect(pm.response.json().visitas.length).to.eql(2));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Buscar seguimiento por adopción",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": "{{gateway}}/seguimiento/adopcion/{{adopcionId}}"
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Status 200', () => pm.response.to.have.status(200));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Listar seguimientos",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": "{{gateway}}/seguimiento"
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Status 200', () => pm.response.to.have.status(200));"
+                ]
+              }
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "6. Limpieza (opcional: borra lo creado)",
+      "item": [
+        {
+          "name": "Eliminar seguimiento",
+          "request": {
+            "method": "DELETE",
+            "header": [],
+            "url": "{{gateway}}/seguimiento/{{seguimientoId}}"
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Status 204', () => pm.response.to.have.status(204));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Eliminar control",
+          "request": {
+            "method": "DELETE",
+            "header": [],
+            "url": "{{gateway}}/veterinaria/{{controlId}}"
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Status 204', () => pm.response.to.have.status(204));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Eliminar solicitud",
+          "request": {
+            "method": "DELETE",
+            "header": [],
+            "url": "{{gateway}}/adopcion/{{adopcionId}}"
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Status 204', () => pm.response.to.have.status(204));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Eliminar solicitud 2",
+          "request": {
+            "method": "DELETE",
+            "header": [],
+            "url": "{{gateway}}/adopcion/{{adopcion2Id}}"
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Status 204', () => pm.response.to.have.status(204));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Eliminar adoptante",
+          "request": {
+            "method": "DELETE",
+            "header": [],
+            "url": "{{gateway}}/adoptante/{{adoptanteId}}"
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Status 204', () => pm.response.to.have.status(204));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Eliminar mascota",
+          "request": {
+            "method": "DELETE",
+            "header": [],
+            "url": "{{gateway}}/mascota/{{mascotaId}}"
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Status 204', () => pm.response.to.have.status(204));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Eliminar mascota 2",
+          "request": {
+            "method": "DELETE",
+            "header": [],
+            "url": "{{gateway}}/mascota/{{mascota2Id}}"
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Status 204', () => pm.response.to.have.status(204));"
+                ]
+              }
+            }
+          ]
+        }
+      ]
+    }
+  ],
+  "variable": [
+    {
+      "key": "gateway",
+      "value": "http://localhost:8080"
+    },
+    {
+      "key": "config",
+      "value": "http://localhost:7070"
+    },
+    {
+      "key": "eureka",
+      "value": "http://localhost:8761"
+    },
+    {
+      "key": "dni",
+      "value": ""
+    },
+    {
+      "key": "mascotaId",
+      "value": ""
+    },
+    {
+      "key": "mascota2Id",
+      "value": ""
+    },
+    {
+      "key": "adoptanteId",
+      "value": ""
+    },
+    {
+      "key": "adopcionId",
+      "value": ""
+    },
+    {
+      "key": "adopcion2Id",
+      "value": ""
+    },
+    {
+      "key": "controlId",
+      "value": ""
+    },
+    {
+      "key": "seguimientoId",
+      "value": ""
+    }
+  ]
+}
