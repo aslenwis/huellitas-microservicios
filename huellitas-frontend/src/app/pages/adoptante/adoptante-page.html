@@ -1,0 +1,65 @@
+<section class="card">
+  <h2>{{ editandoId() ? 'Editar adoptante' : 'Nuevo adoptante' }}</h2>
+  <form [formGroup]="form" (ngSubmit)="guardar()" class="form columnas">
+    <label>
+      DNI
+      <input formControlName="dni" maxlength="8" placeholder="8 dígitos">
+    </label>
+    <label>
+      Nombres
+      <input formControlName="nombres">
+    </label>
+    <label>
+      Apellidos
+      <input formControlName="apellidos">
+    </label>
+    <label>
+      Teléfono
+      <input formControlName="telefono">
+    </label>
+    <label>
+      Correo
+      <input type="email" formControlName="correo">
+    </label>
+    <label>
+      Dirección
+      <input formControlName="direccion">
+    </label>
+    @if (form.touched && form.invalid) {
+      <small class="error completo">DNI de 8 dígitos, nombres y apellidos son obligatorios; el correo debe ser válido</small>
+    }
+    <div class="acciones completo">
+      <button type="submit">{{ editandoId() ? 'Actualizar' : 'Guardar' }}</button>
+      @if (editandoId()) {
+        <button type="button" class="secundario" (click)="cancelar()">Cancelar</button>
+      }
+    </div>
+  </form>
+</section>
+
+<section class="card">
+  <h2>Adoptantes</h2>
+  <table>
+    <thead>
+      <tr><th>ID</th><th>DNI</th><th>Nombre</th><th>Teléfono</th><th>Correo</th><th>Dirección</th><th></th></tr>
+    </thead>
+    <tbody>
+      @for (a of adoptantes(); track a.id) {
+        <tr>
+          <td>{{ a.id }}</td>
+          <td>{{ a.dni }}</td>
+          <td>{{ a.nombres }} {{ a.apellidos }}</td>
+          <td>{{ a.telefono }}</td>
+          <td>{{ a.correo }}</td>
+          <td>{{ a.direccion }}</td>
+          <td class="acciones">
+            <button class="secundario" (click)="editar(a)">Editar</button>
+            <button class="peligro" (click)="eliminar(a)">Eliminar</button>
+          </td>
+        </tr>
+      } @empty {
+        <tr><td colspan="7">No hay adoptantes registrados</td></tr>
+      }
+    </tbody>
+  </table>
+</section>

@@ -14,6 +14,33 @@ spring:
       server:
         webflux:
           # Prefijo spring.cloud.gateway.server.webflux (el antiguo spring.cloud.gateway.routes da 404)
+
+          # CORS solo aquí (guía 4): el navegador en 4200 solo habla con el Gateway.
+          # Ningún microservicio lleva @CrossOrigin.
+          globalcors:
+            add-to-simple-url-handler-mapping: true   # responde el preflight aunque ninguna ruta coincida
+            cors-configurations:
+              '[/**]':
+                allowedOrigins:
+                  - http://localhost:4200              # explícito: con allowCredentials no se admite *
+                allowedMethods:
+                  - GET
+                  - POST
+                  - PUT
+                  - DELETE
+                  - OPTIONS
+                allowedHeaders:                         # los headers que envían los interceptors
+                  - Content-Type
+                  - Authorization
+                  - X-Request-Id
+                  - X-Client
+                exposedHeaders:
+                  - X-Gateway                           # para que Angular pueda leerlo
+                allowCredentials: true
+                maxAge: 3600                            # segundos que el navegador guarda el preflight
+          default-filters:
+            - DedupeResponseHeader=Access-Control-Allow-Origin Access-Control-Allow-Credentials, RETAIN_UNIQUE
+            - AddResponseHeader=X-Gateway, ms-gateway-server
           discovery:
             locator:
               enabled: true

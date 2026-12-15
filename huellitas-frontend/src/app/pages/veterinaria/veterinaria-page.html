@@ -1,0 +1,70 @@
+<section class="card">
+  <h2>{{ editandoId() ? 'Editar control veterinario' : 'Nuevo control veterinario' }}</h2>
+  <form [formGroup]="form" (ngSubmit)="guardar()" class="form columnas">
+    <label>
+      Mascota
+      <select formControlName="mascotaId">
+        <option [ngValue]="0" disabled>Seleccione</option>
+        @for (m of mascotas(); track m.id) {
+          <option [ngValue]="m.id">{{ m.nombre }} ({{ m.especie }})</option>
+        }
+      </select>
+    </label>
+    <label>
+      Fecha
+      <input type="date" formControlName="fecha">
+    </label>
+    <label>
+      Tipo
+      <select formControlName="tipo">
+        @for (t of tipos; track t) {
+          <option [ngValue]="t">{{ t }}</option>
+        }
+      </select>
+    </label>
+    <label>
+      Veterinario
+      <input formControlName="veterinario" placeholder="Ej. Dr. Mamani">
+    </label>
+    <label class="completo">
+      Descripción
+      <input formControlName="descripcion" placeholder="Ej. Vacuna antirrábica, 1.ª dosis">
+    </label>
+    @if (form.touched && form.invalid) {
+      <small class="error completo">Complete mascota, fecha, tipo, descripción y veterinario</small>
+    }
+    <div class="acciones completo">
+      <button type="submit">{{ editandoId() ? 'Actualizar' : 'Guardar' }}</button>
+      @if (editandoId()) {
+        <button type="button" class="secundario" (click)="cancelar()">Cancelar</button>
+      }
+    </div>
+  </form>
+</section>
+
+<section class="card">
+  <h2>Controles veterinarios</h2>
+  <table>
+    <thead>
+      <tr><th>ID</th><th>Fecha</th><th>Mascota</th><th>Tipo</th><th>Descripción</th><th>Veterinario</th><th></th></tr>
+    </thead>
+    <tbody>
+      @for (c of controles(); track c.id) {
+        <tr>
+          <td>{{ c.id }}</td>
+          <td>{{ c.fecha | date: 'dd/MM/yyyy' }}</td>
+          <td>{{ c.mascota?.nombre }}</td>
+          <td>{{ c.tipo }}</td>
+          <td>{{ c.descripcion }}</td>
+          <td>{{ c.veterinario }}</td>
+          <td class="acciones">
+            <button class="secundario" (click)="editar(c)">Editar</button>
+            <button class="peligro" (click)="eliminar(c)">Eliminar</button>
+          </td>
+        </tr>
+      } @empty {
+        <tr><td colspan="7">No hay controles registrados</td></tr>
+      }
+    </tbody>
+  </table>
+</section>

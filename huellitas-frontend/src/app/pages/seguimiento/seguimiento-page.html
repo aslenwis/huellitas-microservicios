@@ -1,0 +1,90 @@
+<section class="card">
+  <h2>Iniciar seguimiento post-adopción</h2>
+  <form [formGroup]="formNuevo" (ngSubmit)="crear()" class="form columnas">
+    <label>
+      Adopción aprobada
+      <select formControlName="adopcionId">
+        <option [ngValue]="0" disabled>Seleccione</option>
+        @for (a of sinSeguimiento(); track a.id) {
+          <option [ngValue]="a.id">
+            #{{ a.id }} · {{ a.mascota?.nombre }} → {{ a.adoptante?.nombres }} {{ a.adoptante?.apellidos }}
+          </option>
+        }
+      </select>
+    </label>
+    <div class="acciones fin">
+      <button type="submit">Iniciar seguimiento</button>
+    </div>
+  </form>
+  @if (sinSeguimiento().length === 0) {
+    <small>No hay adopciones aprobadas pendientes de seguimiento.</small>
+  }
+</section>
+
+@if (seleccionado(); as s) {
+  <section class="card resaltada">
+    <h2>Nueva visita · {{ s.adopcion?.mascota?.nombre }} (adopción #{{ s.adopcionId }})</h2>
+    <form [formGroup]="formVisita" (ngSubmit)="agregarVisita()" class="form columnas">
+      <label>
+        Fecha
+        <input type="date" formControlName="fecha">
+      </label>
+      <label>
+        Estado de la mascota
+        <select formControlName="estado">
+          @for (e of estados; track e) {
+            <option [ngValue]="e">{{ e }}</option>
+          }
+        </select>
+      </label>
+      <label class="completo">
+        Nota
+        <input formControlName="nota" placeholder="Ej. Se adapta bien, buen peso">
+      </label>
+      @if (formVisita.touched && formVisita.invalid) {
+        <small class="error completo">Complete fecha, estado y nota</small>
+      }
+      <div class="acciones completo">
+        <button type="submit">Guardar visita</button>
+        <button type="button" class="secundario" (click)="seleccionado.set(null)">Cancelar</button>
+      </div>
+    </form>
+  </section>
+}
+
+<!-- Un bloque por documento de MongoDB; sus visitas vienen dentro del mismo documento -->
+@for (s of seguimientos(); track s.id) {
+  <section class="card">
+    <div class="cabecera">
+      <div>
+        <h2>{{ s.adopcion?.mascota?.nombre ?? 'Mascota' }} → {{ s.adopcion?.adoptante?.nombres }} {{ s.adopcion?.adoptante?.apellidos }}</h2>
+        <small>
+          Adopción #{{ s.adopcionId }} · estado {{ s.adopcion?.estado }} · inicio {{ s.fechaInicio | date: 'dd/MM/yyyy' }}
+          · id Mongo <code>{{ s.id }}</code>
+        </small>
+      </div>
+      <div class="acciones">
+        <button (click)="abrirVisita(s)">Agregar visita</button>
+        <button class="peligro" (click)="eliminar(s)">Eliminar</button>
+      </div>
+    </div>
+    <table>
+      <thead>
+        <tr><th>Fecha</th><th>Estado</th><th>Nota</th></tr>
+      </thead>
+      <tbody>
+        @for (v of s.visitas; track $index) {
+          <tr>
+            <td>{{ v.fecha | date: 'dd/MM/yyyy' }}</td>
+            <td><span class="estado" [class]="v.estado">{{ v.estado }}</span></td>
+            <td>{{ v.nota }}</td>
+          </tr>
+        } @empty {
+          <tr><td colspan="3">Sin visitas todavía</td></tr>
+        }
+      </tbody>
+    </table>
+  </section>
+} @empty {
+  <section class="card">No hay seguimientos registrados</section>
+}

@@ -1,0 +1,24 @@
+<header class="barra">
+  <strong>🐾 Huellitas · Adopción de mascotas</strong>
+  <nav>
+    <a routerLink="/mascotas" routerLinkActive="activo">Mascotas</a>
+    <a routerLink="/adoptantes" routerLinkActive="activo">Adoptantes</a>
+    <a routerLink="/solicitudes" routerLinkActive="activo">Solicitudes</a>
+    <a routerLink="/veterinaria" routerLinkActive="activo">Veterinaria</a>
+    <a routerLink="/seguimiento" routerLinkActive="activo">Seguimiento</a>
+  </nav>
+</header>
+
+@if (loading.cargando()) {
+  <div class="cargando">Cargando…</div>
+}
+
+@if (notificacion.actual(); as n) {
+  <div class="aviso" [class.error]="n.tipo === 'error'" (click)="notificacion.cerrar()">
+    {{ n.mensaje }}
+  </div>
+}
+
+<main class="contenido">
+  <router-outlet />
+</main>

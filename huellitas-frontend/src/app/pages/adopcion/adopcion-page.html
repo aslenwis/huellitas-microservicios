@@ -1,0 +1,64 @@
+<section class="card">
+  <h2>Nueva solicitud de adopción</h2>
+  <form [formGroup]="form" (ngSubmit)="crear()" class="form columnas">
+    <label>
+      Mascota (solo disponibles)
+      <select formControlName="mascotaId">
+        <option [ngValue]="0" disabled>Seleccione</option>
+        @for (m of disponibles(); track m.id) {
+          <option [ngValue]="m.id">{{ m.nombre }} ({{ m.especie }})</option>
+        }
+      </select>
+    </label>
+    <label>
+      Adoptante
+      <select formControlName="adoptanteId">
+        <option [ngValue]="0" disabled>Seleccione</option>
+        @for (a of adoptantes(); track a.id) {
+          <option [ngValue]="a.id">{{ a.nombres }} {{ a.apellidos }} · DNI {{ a.dni }}</option>
+        }
+      </select>
+    </label>
+    <label class="completo">
+      Observación
+      <input formControlName="observacion" placeholder="Ej. Tiene patio amplio">
+    </label>
+    @if (form.touched && form.invalid) {
+      <small class="error completo">Seleccione la mascota y el adoptante</small>
+    }
+    <div class="acciones completo">
+      <button type="submit">Registrar solicitud</button>
+    </div>
+  </form>
+</section>
+
+<section class="card">
+  <h2>Solicitudes</h2>
+  <table>
+    <thead>
+      <tr><th>ID</th><th>Fecha</th><th>Mascota</th><th>Adoptante</th><th>Observación</th><th>Estado</th><th></th></tr>
+    </thead>
+    <tbody>
+      @for (a of adopciones(); track a.id) {
+        <tr>
+          <td>{{ a.id }}</td>
+          <td>{{ a.fecha | date: 'dd/MM/yyyy' }}</td>
+          <!-- mascota y adoptante llegan por Feign; si el servicio cae dicen "Servicio no disponible" -->
+          <td>{{ a.mascota?.nombre }}</td>
+          <td>{{ a.adoptante?.nombres }} {{ a.adoptante?.apellidos }}</td>
+          <td>{{ a.observacion }}</td>
+          <td><span class="estado" [class]="a.estado">{{ a.estado }}</span></td>
+          <td class="acciones">
+            @if (a.estado === 'PENDIENTE') {
+              <button (click)="aprobar(a)">Aprobar</button>
+              <button class="secundario" (click)="rechazar(a)">Rechazar</button>
+            }
+            <button class="peligro" (click)="eliminar(a)">Eliminar</button>
+          </td>
+        </tr>
+      } @empty {
+        <tr><td colspan="7">No hay solicitudes registradas</td></tr>
+      }
+    </tbody>
+  </table>
+</section>
