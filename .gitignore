@@ -13,3 +13,6 @@ target/
 # Postman (configuración local)
 .postman/
 postman/
+
+# Copia de trabajo de Postman (YAML); la colección versionada es huellitas.postman_collection.json
+docs/defensa/Huellitas - Microservicios/
