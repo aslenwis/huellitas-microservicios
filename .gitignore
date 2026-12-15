@@ -1,0 +1,15 @@
+# Datos de los contenedores Docker (no se suben a GitHub)
+postgres-mascota/
+mysql-adoptante/
+postgres-adopcion/
+mysql-veterinaria/
+mongo-seguimiento/
+
+# Compilados y archivos del IDE
+target/
+.idea/
+*.iml
+
+# Postman (configuración local)
+.postman/
+postman/

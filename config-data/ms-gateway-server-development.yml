@@ -1,0 +1,43 @@
+server:
+  port: 8080
+
+eureka:
+  client:
+    service-url:
+      defaultZone: http://localhost:8761/eureka/
+  instance:
+    hostname: localhost
+
+spring:
+  cloud:
+    gateway:
+      server:
+        webflux:
+          # Prefijo spring.cloud.gateway.server.webflux (el antiguo spring.cloud.gateway.routes da 404)
+          discovery:
+            locator:
+              enabled: true
+              lower-case-service-id: true
+          # lb:// = busca el servicio en Eureka y balancea entre sus instancias.
+          # Mientras un servicio no esté registrado, su ruta responde 503.
+          routes:
+            - id: ms-mascota-service
+              uri: lb://ms-mascota-service
+              predicates:
+                - Path=/mascota/**
+            - id: ms-adoptante-service
+              uri: lb://ms-adoptante-service
+              predicates:
+                - Path=/adoptante/**
+            - id: ms-adopcion-service
+              uri: lb://ms-adopcion-service
+              predicates:
+                - Path=/adopcion/**
+            - id: ms-veterinaria-service
+              uri: lb://ms-veterinaria-service
+              predicates:
+                - Path=/veterinaria/**
+            - id: ms-seguimiento-service
+              uri: lb://ms-seguimiento-service
+              predicates:
+                - Path=/seguimiento/**

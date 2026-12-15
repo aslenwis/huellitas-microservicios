@@ -1,0 +1,19 @@
+server:
+  port: 7070
+
+spring:
+  application:
+    name: config-server
+  security:
+    user:
+      # Basic Auth: los clientes lo usan en el import (configserver:http://root:123456@localhost:7070)
+      name: root
+      password: 123456
+  cloud:
+    config:
+      server:
+        git:
+          # La configuración se lee de GitHub, no del disco: todo cambio en config-data/ necesita commit + push
+          uri: https://github.com/aslenwis/huellitas-microservicios
+          searchPaths: config-data
+          default-label: main

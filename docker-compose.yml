@@ -1,0 +1,64 @@
+# Bases de datos de Huellitas: un contenedor por microservicio.
+# Desde Windows (Spring Boot, IntelliJ, TablePlus) se conecta a localhost:<puerto del host>.
+# Credenciales: Postgres postgres/12345678, MySQL root/12345678, MongoDB sin autenticación.
+# La base se crea sola (POSTGRES_DB / MYSQL_DATABASE) solo la primera vez, con la carpeta de datos vacía.
+
+services:
+  postgres-mascota:            # ms-mascota-service (8081 y 8086)
+    image: postgres:17.9
+    container_name: postgres-mascota
+    restart: always
+    ports:
+      - 5433:5432              # host 5433 -> contenedor 5432
+    environment:
+      - POSTGRES_USER=postgres
+      - POSTGRES_PASSWORD=12345678
+      - POSTGRES_DB=ms_mascota
+    volumes:
+      - ./postgres-mascota:/var/lib/postgresql/data
+
+  mysql-adoptante:             # ms-adoptante-service (8082)
+    image: mysql:8.4
+    container_name: mysql-adoptante
+    restart: always
+    ports:
+      - 3307:3306              # host 3307 -> contenedor 3306 (3306 lo usa el MySQL local de Windows)
+    environment:
+      - MYSQL_ROOT_PASSWORD=12345678
+      - MYSQL_DATABASE=ms_adoptante
+    volumes:
+      - ./mysql-adoptante:/var/lib/mysql
+
+  postgres-adopcion:           # ms-adopcion-service (8083)
+    image: postgres:17.9
+    container_name: postgres-adopcion
+    restart: always
+    ports:
+      - 5434:5432              # host 5434 -> contenedor 5432
+    environment:
+      - POSTGRES_USER=postgres
+      - POSTGRES_PASSWORD=12345678
+      - POSTGRES_DB=ms_adopcion
+    volumes:
+      - ./postgres-adopcion:/var/lib/postgresql/data
+
+  mysql-veterinaria:           # ms-veterinaria-service (8084)
+    image: mysql:8.4
+    container_name: mysql-veterinaria
+    restart: always
+    ports:
+      - 3308:3306              # host 3308 -> contenedor 3306
+    environment:
+      - MYSQL_ROOT_PASSWORD=12345678
+      - MYSQL_DATABASE=ms_veterinaria
+    volumes:
+      - ./mysql-veterinaria:/var/lib/mysql
+
+  mongo-seguimiento:           # ms-seguimiento-service (8085)
+    image: mongo:8.0
+    container_name: mongo-seguimiento
+    restart: always
+    ports:
+      - 27017:27017            # la base ms_seguimiento se crea con el primer insert
+    volumes:
+      - ./mongo-seguimiento:/data/db
