@@ -298,6 +298,35 @@ sequenceDiagram
 - En una **operación que depende del otro servicio** (crear, aprobar), el servicio detecta el fallback y responde **503** con un mensaje.
 - `dismiss404 = true` en los clientes Feign hace que un 404 (el registro no existe) llegue como `null` y no como error. Así "no existe" (400) no se confunde con "servicio caído" (503).
 
+#### Cómo verlo en la demostración
+
+**Dónde se ve el código HTTP:**
+- En el navegador: F12 → **Network** → columna *Status*.
+- En F12 → **Console**: el `errorInterceptor` escribe `MÉTODO url -> código` en cada error.
+- En Postman o Swagger, junto a la respuesta.
+
+**Tres casos distintos (ejemplo: apagar `ms-adoptante-service`):**
+
+| Acción | Quién responde | Código | Qué se ve en la web |
+|---|---|---|---|
+| Abrir **Adoptantes** | El **Gateway**: `lb://ms-adoptante-service` no tiene instancias en Eureka | **503** | Aviso rojo "Servicio no disponible, intente en unos segundos" |
+| Abrir **Solicitudes** (GET `/adopcion`) | `ms-adopcion`: la llamada Feign falla y el **Circuit Breaker** devuelve el fallback | **200** | La lista carga; el adoptante dice "Servicio no disponible" |
+| **Registrar** una solicitud (POST `/adopcion`) | `ms-adopcion` detecta el fallback y no puede validar | **503** con mensaje | Aviso rojo "ms-adoptante-service no disponible" |
+
+- **El fallback no es un error HTTP:** es un 200 con datos de reemplazo. Por eso la página de solicitudes sigue funcionando aunque adoptante esté caído; el fallo no se propaga a los demás servicios.
+- **Después de apagar un servicio, conviene esperar:** Eureka tarda hasta unos 30–90 s en darlo de baja, y mientras tanto el Gateway todavía intenta enviarle peticiones.
+
+**Cuándo aparece cada código de error:**
+
+| Código | Cuándo | Ejemplo para mostrar |
+|---|---|---|
+| 400 | Regla de negocio no cumplida (el servicio responde con `message`) | Solicitud para una mascota `ADOPTADA`; aprobar dos veces |
+| 404 | El registro pedido no existe | `GET /mascota/999999`; `POST /seguimiento/1/visita` (el id debe ser un ObjectId) |
+| 409 | Dato duplicado | Adoptante con DNI repetido; segundo seguimiento de la misma adopción |
+| 503 | Servicio no disponible (Gateway sin instancias, o dependencia caída al crear o aprobar) | Los casos de la tabla anterior |
+
+La colección de Postman incluye estos casos con sus tests: "Buscar mascota inexistente (404)", "DNI repetido (409)", "Aprobar otra vez (400)", etc.
+
 ### 4.3 Seguimiento post-adopción
 
 ```mermaid
