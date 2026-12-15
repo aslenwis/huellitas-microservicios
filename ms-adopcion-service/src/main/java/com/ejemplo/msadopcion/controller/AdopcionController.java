@@ -1,0 +1,52 @@
+package com.ejemplo.msadopcion.controller;
+
+import com.ejemplo.msadopcion.entity.Adopcion;
+import com.ejemplo.msadopcion.service.AdopcionService;
+import lombok.RequiredArgsConstructor;
+import org.springframework.http.ResponseEntity;
+import org.springframework.web.bind.annotation.*;
+import java.util.List;
+
+@RestController
+@RequestMapping("/adopcion")
+@RequiredArgsConstructor
+public class AdopcionController {
+
+    private final AdopcionService adopcionService;
+
+    @GetMapping
+    public ResponseEntity<List<Adopcion>> listar() {
+        return ResponseEntity.ok(adopcionService.listar());
+    }
+
+    @GetMapping("/{id}")
+    public ResponseEntity<Adopcion> buscar(@PathVariable Integer id) {
+        return adopcionService.buscarPorId(id)
+                .map(ResponseEntity::ok)
+                .orElse(ResponseEntity.notFound().build());
+    }
+
+    // Body: { "mascotaId": 1, "adoptanteId": 1, "observacion": "..." }
+    @PostMapping
+    public ResponseEntity<Adopcion> crear(@RequestBody Adopcion adopcion) {
+        return ResponseEntity.ok(adopcionService.crear(adopcion));
+    }
+
+    // No hay PUT general: la solicitud solo cambia con aprobar o rechazar
+    @PutMapping("/{id}/aprobar")
+    public ResponseEntity<Adopcion> aprobar(@PathVariable Integer id) {
+        return ResponseEntity.ok(adopcionService.aprobar(id));
+    }
+
+    @PutMapping("/{id}/rechazar")
+    public ResponseEntity<Adopcion> rechazar(@PathVariable Integer id,
+                                             @RequestParam(required = false) String observacion) {
+        return ResponseEntity.ok(adopcionService.rechazar(id, observacion));
+    }
+
+    @DeleteMapping("/{id}")
+    public ResponseEntity<Void> eliminar(@PathVariable Integer id) {
+        adopcionService.eliminar(id);
+        return ResponseEntity.noContent().build();
+    }
+}

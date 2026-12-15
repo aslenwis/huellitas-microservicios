@@ -1,0 +1,54 @@
+server:
+  port: 8083
+
+springdoc:
+  api-docs:
+    enabled: true
+  swagger-ui:
+    enabled: true
+    path: /doc/swagger-ui.html
+
+spring:
+  web:
+    error:
+      # Incluye el texto de ResponseStatusException en la respuesta ("La mascota ... no está disponible").
+      # En Spring Boot 4 es spring.web.error.* (antes server.error.*)
+      include-message: always
+  jpa:
+    hibernate:
+      ddl-auto: update
+    generate-ddl: true
+    show-sql: true
+  datasource:
+    driver-class-name: org.postgresql.Driver
+    # PostgreSQL en Docker (contenedor postgres-adopcion, puerto 5434 del host)
+    url: jdbc:postgresql://localhost:5434/ms_adopcion
+    username: postgres
+    password: 12345678
+  cloud:
+    openfeign:
+      circuitbreaker:
+        # Envuelve cada llamada Feign en un Circuit Breaker y activa el fallback
+        enabled: true
+
+eureka:
+  client:
+    service-url:
+      defaultZone: http://localhost:8761/eureka/
+  instance:
+    hostname: localhost
+
+resilience4j:
+  circuitbreaker:
+    configs:
+      default:
+        sliding-window-size: 10
+        minimum-number-of-calls: 5
+        failure-rate-threshold: 50
+        wait-duration-in-open-state: 10s
+        permitted-number-of-calls-in-half-open-state: 3
+        automatic-transition-from-open-to-half-open-enabled: true
+  timelimiter:
+    configs:
+      default:
+        timeout-duration: 3s
