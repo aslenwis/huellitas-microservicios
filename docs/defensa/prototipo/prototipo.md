@@ -3,6 +3,7 @@
 Prototipo de **baja fidelidad** (wireframes): cajas y textos en gris que muestran **qué hay en cada pantalla y cómo se usa**, no los colores ni el diseño final. Sirve para acordar el funcionamiento antes de programar la interfaz. Cada pantalla corresponde a requerimientos de [requerimientos.md](../requerimientos.md).
 
 - Las imágenes salen de [`prototipo.html`](prototipo.html). Al abrirlo en el navegador se ven todas las pantallas; con `#solicitudes` (o `#mascotas`, `#adoptantes`, `#veterinaria`, `#seguimiento`, `#navegacion`) al final de la dirección se ve una sola.
+- La misma versión está en **Figma**: [Huellitas - Prototipo](https://www.figma.com/design/l217iotA6Y2fcq22D2NS0m). Hay un marco por pantalla (P0 a P5) con sus notas al lado, armados con componentes reutilizables (botón, campo, estado, barra). Para mostrarlo en la defensa, selecciona un marco y pulsa *Present*.
 - Los círculos numerados se explican debajo de cada imagen.
 
 **Patrón común de todas las pantallas:** arriba la barra de navegación; luego un formulario para registrar o editar; abajo una tabla con los registros y sus acciones. Los mensajes del sistema salen como aviso: verde si la operación funcionó y rojo con el motivo si falló (el `message` que envía el backend).
