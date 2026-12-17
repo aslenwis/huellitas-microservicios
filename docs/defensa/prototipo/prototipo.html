@@ -1,0 +1,278 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<title>Huellitas · Prototipo (wireframes)</title>
+<!--
+  Prototipo de baja fidelidad (wireframes) de las 5 pantallas de Huellitas.
+  Solo cajas y textos en gris: muestra QUÉ hay en cada pantalla y cómo se usa, no el diseño visual.
+  Los círculos numerados se explican en prototipo.md.
+  Ver una sola pantalla: prototipo.html#mascotas, #adoptantes, #solicitudes, #veterinaria, #seguimiento o #navegacion.
+-->
+<style>
+  :root { --linea: #555; --suave: #bbb; --fondo: #f3f3f3; --nota: #d9480f; }
+  * { box-sizing: border-box; }
+  body { margin: 0; padding: 24px; background: #e9e9e9; font: 14px/1.35 "Segoe UI", Arial, sans-serif; color: #333; }
+  .frame { width: 1000px; height: 760px; margin: 0 auto 32px; background: #fff; border: 2px solid var(--linea); position: relative; overflow: hidden; }
+  .titulo-frame { position: absolute; right: 12px; bottom: 8px; font-size: 12px; color: #888; }
+  .barra { height: 52px; border-bottom: 2px solid var(--linea); display: flex; align-items: center; justify-content: space-between; padding: 0 20px; }
+  .marca { font-weight: 700; }
+  .nav { display: flex; gap: 18px; }
+  .nav span { padding: 4px 6px; }
+  .nav .activo { border-bottom: 3px solid var(--linea); font-weight: 700; }
+  .contenido { padding: 18px 20px; }
+  .tarjeta { border: 1.5px solid var(--linea); border-radius: 6px; padding: 12px 14px; margin-bottom: 14px; position: relative; }
+  h2 { margin: 0 0 10px; font-size: 16px; }
+  .fila { display: flex; gap: 12px; align-items: flex-end; flex-wrap: wrap; }
+  .campo { display: flex; flex-direction: column; gap: 3px; flex: 1; min-width: 150px; font-size: 12px; color: #555; }
+  .caja { height: 30px; border: 1.5px solid var(--suave); border-radius: 4px; background: #fff; padding: 5px 8px; color: #999; font-size: 13px; }
+  .caja.sel::after { content: " ▾"; float: right; }
+  .caja.alta { height: 30px; }
+  .boton { display: inline-block; height: 30px; padding: 5px 14px; border: 1.5px solid var(--linea); border-radius: 4px; background: var(--fondo); font-size: 13px; white-space: nowrap; }
+  .boton.principal { background: #555; color: #fff; }
+  .boton.chico { height: 24px; padding: 2px 9px; font-size: 12px; }
+  table { width: 100%; border-collapse: collapse; font-size: 12.5px; }
+  th, td { border-bottom: 1px solid #ddd; padding: 6px 6px; text-align: left; vertical-align: middle; }
+  th { border-bottom: 1.5px solid var(--linea); font-weight: 600; }
+  .img { width: 44px; height: 34px; border: 1.5px solid var(--suave); position: relative; background:
+         linear-gradient(to top right, transparent 48%, var(--suave) 49%, var(--suave) 51%, transparent 52%),
+         linear-gradient(to top left, transparent 48%, var(--suave) 49%, var(--suave) 51%, transparent 52%); }
+  .estado { display: inline-block; border: 1.5px solid var(--linea); border-radius: 10px; padding: 0 8px; font-size: 11px; }
+  .gris { color: #888; }
+  .linea-texto { height: 9px; background: #ddd; border-radius: 4px; }
+  .n { position: absolute; width: 24px; height: 24px; border-radius: 50%; background: var(--nota); color: #fff; font-weight: 700; font-size: 13px; display: flex; align-items: center; justify-content: center; z-index: 2; }
+  .aviso { border: 1.5px dashed var(--linea); border-radius: 4px; padding: 6px 10px; font-size: 12.5px; background: var(--fondo); }
+  .carrito { border: 1.5px dashed var(--linea); border-radius: 6px; padding: 8px 10px; background: #fafafa; }
+  .modal { position: absolute; border: 2px solid var(--linea); background: #fff; border-radius: 6px; padding: 14px; box-shadow: 4px 4px 0 #ccc; z-index: 3; }
+  /* Mapa de navegación */
+  .mapa { position: absolute; inset: 60px 40px 40px; }
+  .nodo { position: absolute; width: 170px; border: 2px solid var(--linea); border-radius: 6px; padding: 10px; text-align: center; background: #fff; font-size: 13px; }
+  .nodo b { display: block; margin-bottom: 4px; }
+  svg.flechas { position: absolute; inset: 0; width: 100%; height: 100%; }
+  body.una .frame { display: none; margin: 0; }
+  body.una .frame.ver { display: block; }
+  body.una { padding: 0; background: #fff; }
+</style>
+</head>
+<body>
+
+<!-- ============ 0. Mapa de navegación ============ -->
+<div class="frame" id="navegacion">
+  <div class="barra"><span class="marca">🐾 Huellitas · Mapa de navegación</span><span class="gris">Prototipo de baja fidelidad</span></div>
+  <div class="mapa">
+    <svg class="flechas" viewBox="0 0 920 660">
+      <defs><marker id="f" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0 0L10 5L0 10z" fill="#555"/></marker></defs>
+      <g stroke="#555" stroke-width="1.6" fill="none">
+        <path d="M460 92V130M95 130H825M95 130V168M277 130V168M460 130V168M643 130V168M825 130V168" />
+        <path d="M95 130V168" marker-end="url(#f)"/><path d="M277 130V168" marker-end="url(#f)"/><path d="M460 130V168" marker-end="url(#f)"/><path d="M643 130V168" marker-end="url(#f)"/><path d="M825 130V168" marker-end="url(#f)"/>
+      </g>
+      <g stroke="#555" stroke-width="1.6" fill="none">
+        <path d="M180 425H190" marker-end="url(#f)"/><path d="M362 425H373" marker-end="url(#f)"/>
+        <path d="M545 425H556" marker-end="url(#f)"/><path d="M728 425H738" marker-end="url(#f)"/>
+      </g>
+      <text x="10" y="350" font-size="14" font-weight="700" fill="#333" font-family="Segoe UI, Arial">Flujo principal (orden de uso)</text>
+    </svg>
+    <div class="nodo" style="left:375px;top:20px"><b>Barra de navegación</b>siempre visible · ruta por defecto: Mascotas</div>
+    <div class="nodo" style="left:10px;top:170px"><b>Mascotas</b>/mascotas<br><span class="gris">RF-01 a RF-04</span></div>
+    <div class="nodo" style="left:192px;top:170px"><b>Adoptantes</b>/adoptantes<br><span class="gris">RF-06, RF-07</span></div>
+    <div class="nodo" style="left:375px;top:170px;border-width:3px"><b>Solicitudes</b>/solicitudes<br><span class="gris">RF-08 a RF-12 · carrito</span></div>
+    <div class="nodo" style="left:558px;top:170px"><b>Veterinaria</b>/veterinaria<br><span class="gris">RF-13, RF-14</span></div>
+    <div class="nodo" style="left:740px;top:170px"><b>Seguimiento</b>/seguimiento<br><span class="gris">RF-15 a RF-17</span></div>
+    <div class="nodo" style="left:10px;top:380px;height:90px"><b>1. Mascotas</b>registrar las mascotas (quedan DISPONIBLE)</div>
+    <div class="nodo" style="left:192px;top:380px;height:90px"><b>2. Adoptantes</b>registrar al adoptante (DNI único)</div>
+    <div class="nodo" style="left:375px;top:380px;height:90px;border-width:3px"><b>3. Solicitudes</b>agregar varias mascotas y registrar (PENDIENTE)</div>
+    <div class="nodo" style="left:558px;top:380px;height:90px;border-width:3px"><b>4. Solicitudes</b>aprobar: todas ADOPTADAS o ninguna</div>
+    <div class="nodo" style="left:740px;top:380px;height:90px"><b>5. Seguimiento</b>iniciar y registrar visitas</div>
+    <div class="gris" style="position:absolute;left:10px;top:490px;width:880px;font-size:12.5px">Veterinaria se usa en cualquier momento: cada control se registra para una mascota existente, esté DISPONIBLE o ADOPTADA.</div>
+    <div class="aviso" style="position:absolute;left:10px;bottom:10px;width:880px">Cada pantalla tiene arriba un formulario (registrar o editar) y abajo una tabla con los registros. Los mensajes del sistema aparecen como aviso arriba a la derecha: verde si funcionó, rojo con el motivo si falló.</div>
+  </div>
+  <span class="titulo-frame">P0 · Mapa de navegación</span>
+</div>
+
+<!-- ============ 1. Mascotas ============ -->
+<div class="frame" id="mascotas">
+  <div class="barra"><span class="marca">🐾 Huellitas · Adopción de mascotas</span>
+    <div class="nav"><span class="activo">Mascotas</span><span>Adoptantes</span><span>Solicitudes</span><span>Veterinaria</span><span>Seguimiento</span></div></div>
+  <span class="n" style="left:400px;top:14px">1</span>
+  <div class="contenido">
+    <div class="tarjeta">
+      <span class="n" style="right:-8px;top:-10px">2</span>
+      <h2>Nueva mascota</h2>
+      <div class="fila">
+        <div class="campo">Nombre *<div class="caja">Ej. Firulais</div></div>
+        <div class="campo">Especie *<div class="caja sel">Perro</div></div>
+        <div class="campo">Raza<div class="caja">Ej. Mestizo</div></div>
+      </div>
+      <div class="fila" style="margin-top:8px">
+        <div class="campo" style="max-width:110px">Edad (años)<div class="caja">0</div></div>
+        <div class="campo" style="max-width:150px">Sexo<div class="caja sel">Macho</div></div>
+        <div class="campo">Foto (enlace) <span class="n" style="position:relative;display:inline-flex;width:18px;height:18px;font-size:11px">3</span><div class="caja">https://...</div></div>
+        <span class="boton principal">Guardar</span><span class="boton">Cancelar</span>
+      </div>
+    </div>
+    <div class="tarjeta">
+      <h2>Mascotas del refugio</h2>
+      <table>
+        <tr><th>Foto</th><th>ID</th><th>Nombre</th><th>Especie / raza</th><th>Edad</th><th>Sexo</th><th>Estado <span class="n" style="position:relative;display:inline-flex;width:18px;height:18px;font-size:11px">4</span></th><th></th></tr>
+        <tr><td><div class="img"></div></td><td>1</td><td>Firulais</td><td>Perro · Mestizo</td><td>3</td><td>Macho</td><td><span class="estado">DISPONIBLE</span></td><td><span class="boton chico">Editar</span> <span class="boton chico">Eliminar</span></td></tr>
+        <tr><td><div class="img"></div></td><td>2</td><td>Luna</td><td>Gato · Siamés</td><td>1</td><td>Hembra</td><td><span class="estado">ADOPTADA</span></td><td><span class="boton chico">Editar</span> <span class="boton chico">Eliminar</span></td></tr>
+        <tr><td><div class="img"></div></td><td>3</td><td>Rocky</td><td>Perro · Labrador</td><td>2</td><td>Macho</td><td><span class="estado">DISPONIBLE</span></td><td><span class="boton chico">Editar</span> <span class="boton chico">Eliminar</span><span class="n" style="position:relative;display:inline-flex;width:18px;height:18px;font-size:11px;margin-left:6px">5</span></td></tr>
+      </table>
+    </div>
+  </div>
+  <span class="titulo-frame">P1 · Mascotas</span>
+</div>
+
+<!-- ============ 2. Adoptantes ============ -->
+<div class="frame" id="adoptantes">
+  <div class="barra"><span class="marca">🐾 Huellitas · Adopción de mascotas</span>
+    <div class="nav"><span>Mascotas</span><span class="activo">Adoptantes</span><span>Solicitudes</span><span>Veterinaria</span><span>Seguimiento</span></div></div>
+  <div class="contenido">
+    <div class="tarjeta">
+      <h2>Nuevo adoptante</h2>
+      <div class="fila">
+        <div class="campo" style="max-width:170px">DNI * <span class="n" style="position:relative;display:inline-flex;width:18px;height:18px;font-size:11px">1</span><div class="caja">8 dígitos</div></div>
+        <div class="campo">Nombres *<div class="caja"></div></div>
+        <div class="campo">Apellidos *<div class="caja"></div></div>
+      </div>
+      <div class="fila" style="margin-top:8px">
+        <div class="campo">Teléfono<div class="caja"></div></div>
+        <div class="campo">Correo<div class="caja"></div></div>
+        <div class="campo">Dirección<div class="caja"></div></div>
+        <span class="boton principal">Guardar</span><span class="boton">Cancelar</span>
+      </div>
+    </div>
+    <div class="aviso" style="position:absolute;right:20px;top:64px;width:280px">✖ Ya existe un adoptante con ese DNI <span class="n" style="position:relative;display:inline-flex;width:18px;height:18px;font-size:11px">2</span></div>
+    <div class="tarjeta">
+      <h2>Adoptantes</h2>
+      <table>
+        <tr><th>ID</th><th>DNI</th><th>Nombre</th><th>Teléfono</th><th>Correo</th><th>Dirección</th><th></th></tr>
+        <tr><td>1</td><td>74125836</td><td>Carlos Ramos Huanca</td><td>951 000 111</td><td>carlos@…</td><td>Jr. Lima 123</td><td><span class="boton chico">Editar</span> <span class="boton chico">Eliminar</span></td></tr>
+        <tr><td>2</td><td>88276064</td><td>Ana Quispe Mamani</td><td>951 000 222</td><td>ana@…</td><td>Av. Huancané 45</td><td><span class="boton chico">Editar</span> <span class="boton chico">Eliminar</span></td></tr>
+      </table>
+    </div>
+  </div>
+  <span class="titulo-frame">P2 · Adoptantes</span>
+</div>
+
+<!-- ============ 3. Solicitudes (carrito) ============ -->
+<div class="frame" id="solicitudes">
+  <div class="barra"><span class="marca">🐾 Huellitas · Adopción de mascotas</span>
+    <div class="nav"><span>Mascotas</span><span>Adoptantes</span><span class="activo">Solicitudes</span><span>Veterinaria</span><span>Seguimiento</span></div></div>
+  <div class="contenido">
+    <div class="tarjeta">
+      <h2>Nueva solicitud de adopción</h2>
+      <div class="fila">
+        <div class="campo">Adoptante * <span class="n" style="position:relative;display:inline-flex;width:18px;height:18px;font-size:11px">1</span><div class="caja sel">Carlos Ramos Huanca · DNI 74125836</div></div>
+        <div class="campo">Mascota (solo disponibles) <span class="n" style="position:relative;display:inline-flex;width:18px;height:18px;font-size:11px">2</span><div class="caja sel">Rocky (Perro)</div></div>
+        <span class="boton">Agregar a la solicitud</span>
+      </div>
+      <div class="carrito" style="margin-top:10px;position:relative">
+        <span class="n" style="right:-8px;top:-10px">3</span>
+        <b style="font-size:13px">Mascotas en la solicitud (2)</b>
+        <table style="margin-top:4px">
+          <tr><td>Firulais</td><td class="gris">Perro · Mestizo</td><td style="text-align:right"><span class="boton chico">Quitar</span></td></tr>
+          <tr><td>Michi</td><td class="gris">Gato · Siamés</td><td style="text-align:right"><span class="boton chico">Quitar</span></td></tr>
+        </table>
+      </div>
+      <div class="fila" style="margin-top:10px">
+        <div class="campo">Observación<div class="caja">Ej. Tiene patio amplio</div></div>
+        <span class="boton principal">Registrar solicitud</span><span class="n" style="position:relative;display:inline-flex">4</span>
+      </div>
+    </div>
+    <div class="tarjeta">
+      <h2>Solicitudes</h2>
+      <table>
+        <tr><th>ID</th><th>Fecha</th><th>Mascotas</th><th>Adoptante</th><th>Observación</th><th>Estado</th><th></th></tr>
+        <tr><td>12</td><td>17/12/2026</td><td>Firulais y Michi</td><td>Carlos Ramos</td><td>Tiene patio amplio</td><td><span class="estado">PENDIENTE</span></td><td><span class="boton chico">Aprobar</span> <span class="boton chico">Rechazar</span> <span class="boton chico">Eliminar</span><span class="n" style="position:relative;display:inline-flex;width:18px;height:18px;font-size:11px;margin-left:6px">5</span></td></tr>
+        <tr><td>11</td><td>16/12/2026</td><td>Luna</td><td>Ana Quispe</td><td>—</td><td><span class="estado">APROBADA</span></td><td><span class="boton chico">Eliminar</span></td></tr>
+        <tr><td>10</td><td>15/12/2026</td><td>Tobi</td><td>Ana Quispe</td><td>No cuenta con espacio</td><td><span class="estado">RECHAZADA</span></td><td><span class="boton chico">Eliminar</span></td></tr>
+      </table>
+    </div>
+  </div>
+  <div class="modal" style="left:560px;top:520px;width:360px">
+    <span class="n" style="right:-10px;top:-10px">6</span>
+    <b>¿Aprobar la adopción de Firulais y Michi?</b><br><span class="gris" style="font-size:12.5px">Todas quedarán ADOPTADAS.</span>
+    <div style="text-align:right;margin-top:10px"><span class="boton">Cancelar</span> <span class="boton principal">Aceptar</span></div>
+  </div>
+  <span class="titulo-frame">P3 · Solicitudes (adopción múltiple)</span>
+</div>
+
+<!-- ============ 4. Veterinaria ============ -->
+<div class="frame" id="veterinaria">
+  <div class="barra"><span class="marca">🐾 Huellitas · Adopción de mascotas</span>
+    <div class="nav"><span>Mascotas</span><span>Adoptantes</span><span>Solicitudes</span><span class="activo">Veterinaria</span><span>Seguimiento</span></div></div>
+  <div class="contenido">
+    <div class="tarjeta">
+      <h2>Nuevo control veterinario</h2>
+      <div class="fila">
+        <div class="campo">Mascota * <span class="n" style="position:relative;display:inline-flex;width:18px;height:18px;font-size:11px">1</span><div class="caja sel">Rocky (Perro)</div></div>
+        <div class="campo" style="max-width:170px">Fecha *<div class="caja">17/12/2026</div></div>
+        <div class="campo" style="max-width:200px">Tipo * <span class="n" style="position:relative;display:inline-flex;width:18px;height:18px;font-size:11px">2</span><div class="caja sel">VACUNA</div></div>
+        <div class="campo">Veterinario<div class="caja">Ej. Dr. Mamani</div></div>
+      </div>
+      <div class="fila" style="margin-top:8px">
+        <div class="campo">Descripción<div class="caja">Ej. Vacuna antirrábica, 1.ª dosis</div></div>
+        <span class="boton principal">Guardar</span><span class="boton">Cancelar</span>
+      </div>
+    </div>
+    <div class="tarjeta">
+      <h2>Controles veterinarios</h2>
+      <table>
+        <tr><th>ID</th><th>Fecha</th><th>Mascota <span class="n" style="position:relative;display:inline-flex;width:18px;height:18px;font-size:11px">3</span></th><th>Tipo</th><th>Descripción</th><th>Veterinario</th><th></th></tr>
+        <tr><td>1</td><td>01/12/2026</td><td>Rocky</td><td>VACUNA</td><td>Vacuna antirrábica</td><td>Dr. Mamani</td><td><span class="boton chico">Editar</span> <span class="boton chico">Eliminar</span></td></tr>
+        <tr><td>2</td><td>05/12/2026</td><td>Luna</td><td>DESPARASITACION</td><td>Interna</td><td>Dra. Condori</td><td><span class="boton chico">Editar</span> <span class="boton chico">Eliminar</span></td></tr>
+      </table>
+    </div>
+  </div>
+  <span class="titulo-frame">P4 · Veterinaria</span>
+</div>
+
+<!-- ============ 5. Seguimiento ============ -->
+<div class="frame" id="seguimiento">
+  <div class="barra"><span class="marca">🐾 Huellitas · Adopción de mascotas</span>
+    <div class="nav"><span>Mascotas</span><span>Adoptantes</span><span>Solicitudes</span><span>Veterinaria</span><span class="activo">Seguimiento</span></div></div>
+  <div class="contenido">
+    <div class="tarjeta">
+      <h2>Iniciar seguimiento post-adopción</h2>
+      <div class="fila">
+        <div class="campo">Adopción aprobada <span class="n" style="position:relative;display:inline-flex;width:18px;height:18px;font-size:11px">1</span><div class="caja sel">#12 · Firulais y Michi → Carlos Ramos Huanca</div></div>
+        <span class="boton principal">Iniciar seguimiento</span>
+      </div>
+    </div>
+    <div class="tarjeta" style="border-width:2.5px">
+      <span class="n" style="right:-8px;top:-10px">2</span>
+      <h2>Nueva visita · Firulais y Michi (adopción #12)</h2>
+      <div class="fila">
+        <div class="campo" style="max-width:170px">Fecha<div class="caja">20/12/2026</div></div>
+        <div class="campo" style="max-width:200px">Estado de la mascota<div class="caja sel">BUENO</div></div>
+        <div class="campo">Nota<div class="caja">Ej. Se adapta bien, buen peso</div></div>
+        <span class="boton principal">Guardar visita</span><span class="boton">Cancelar</span>
+      </div>
+    </div>
+    <div class="tarjeta">
+      <span class="n" style="right:-8px;top:-10px">3</span>
+      <div class="fila" style="justify-content:space-between">
+        <div><h2 style="margin:0">Firulais y Michi → Carlos Ramos Huanca</h2><span class="gris" style="font-size:12px">Adopción #12 · estado APROBADA · inicio 18/12/2026 · id Mongo 6b23fb…</span></div>
+        <div><span class="boton">Agregar visita</span> <span class="boton">Eliminar</span></div>
+      </div>
+      <table style="margin-top:8px">
+        <tr><th>Fecha</th><th>Estado</th><th>Nota</th></tr>
+        <tr><td>20/12/2026</td><td><span class="estado">BUENO</span></td><td>Se adapta bien al hogar</td></tr>
+        <tr><td>20/01/2027</td><td><span class="estado">REGULAR</span></td><td>Bajó un poco de peso</td></tr>
+      </table>
+    </div>
+  </div>
+  <span class="titulo-frame">P5 · Seguimiento</span>
+</div>
+
+<script>
+  // Con #id en la dirección se muestra solo esa pantalla (para sacar una imagen por pantalla)
+  const id = location.hash.slice(1);
+  if (id && document.getElementById(id)) {
+    document.body.classList.add('una');
+    document.getElementById(id).classList.add('ver');
+  }
+</script>
+</body>
+</html>

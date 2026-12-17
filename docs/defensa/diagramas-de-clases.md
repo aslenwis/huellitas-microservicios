@@ -31,6 +31,7 @@ classDiagram
         +guardar(Mascota m) ResponseEntity~Mascota~
         +actualizar(Integer id, Mascota m) ResponseEntity~Mascota~
         +cambiarEstado(Integer id, EstadoMascota estado) ResponseEntity~Mascota~
+        +cambiarEstadoLote(CambioEstadoLote c) ResponseEntity~List~Mascota~~
         +eliminar(Integer id) ResponseEntity~Void~
     }
     class MascotaService {
@@ -40,11 +41,18 @@ classDiagram
         +guardar(Mascota m) Mascota
         +actualizar(Integer id, Mascota m) Optional~Mascota~
         +cambiarEstado(Integer id, EstadoMascota e) Optional~Mascota~
+        +cambiarEstadoLote(List~Integer~ ids, EstadoMascota e) List~Mascota~
         +eliminar(Integer id) void
     }
     class MascotaServiceImpl {
         <<Service>>
         -MascotaRepository mascotaRepository
+        +cambiarEstadoLote(List~Integer~ ids, EstadoMascota e) List~Mascota~  «Transactional»
+    }
+    class CambioEstadoLote {
+        <<DTO>>
+        -List~Integer~ ids
+        -EstadoMascota estado
     }
     class MascotaRepository {
         <<interface>>
@@ -74,7 +82,11 @@ classDiagram
     MascotaRepository --|> JpaRepository~Mascota, Integer~
     MascotaServiceImpl ..> Mascota
     Mascota --> EstadoMascota
+    MascotaController ..> CambioEstadoLote
+    CambioEstadoLote --> EstadoMascota
 ```
+
+`PUT /mascota/estado` recibe un `CambioEstadoLote` y cambia varias mascotas en **una sola transacción** (`@Transactional`): si una no existe o ya no está `DISPONIBLE`, no cambia ninguna. Lo usa ms-adopcion al aprobar una adopción múltiple.
 
 ---
 
@@ -172,15 +184,25 @@ classDiagram
         <<interface>>
     }
     class Adopcion {
-        <<Entity>>
+        <<Entity cabecera>>
         -Integer id
-        -Integer mascotaId
         -Integer adoptanteId
         -LocalDate fecha
         -EstadoAdopcion estado
         -String observacion
-        -Mascota mascota  «Transient»
+        -List~DetalleAdopcion~ detalles  «OneToMany»
         -Adoptante adoptante  «Transient»
+    }
+    class DetalleAdopcion {
+        <<Entity detalle>>
+        -Integer id
+        -Integer mascotaId
+        -Mascota mascota  «Transient»
+    }
+    class CambioEstadoLote {
+        <<DTO>>
+        -List~Integer~ ids
+        -String estado
     }
     class EstadoAdopcion {
         <<enumeration>>
@@ -191,7 +213,7 @@ classDiagram
     class MascotaFeign {
         <<FeignClient ms-mascota-service>>
         +buscarPorId(Integer id) Mascota
-        +cambiarEstado(Integer id, String estado) Mascota
+        +cambiarEstadoLote(CambioEstadoLote c) List~Mascota~
     }
     class MascotaFeignFallback {
         <<Component>>
@@ -229,11 +251,15 @@ classDiagram
     MascotaFeignFallback ..|> MascotaFeign
     AdoptanteFeignFallback ..|> AdoptanteFeign
     Adopcion --> EstadoAdopcion
-    Adopcion --> Mascota
+    Adopcion "1" *-- "1..*" DetalleAdopcion : detalles
+    DetalleAdopcion --> Mascota
     Adopcion --> Adoptante
     MascotaFeign ..> Mascota
+    MascotaFeign ..> CambioEstadoLote
     AdoptanteFeign ..> Adoptante
 ```
+
+**Adopción múltiple (cabecera-detalle):** `Adopcion` es la cabecera de la solicitud y `DetalleAdopcion` tiene una fila por mascota (tabla `detalle_adopcion`, columna `adopcion_id`). La relación es `@OneToMany(cascade = ALL, orphanRemoval = true)` con `@JoinColumn`: la cabecera **compone** a sus detalles (rombo relleno), se guardan y se borran juntos en la misma transacción. Al aprobar, `AdopcionServiceImpl` llama una vez a `cambiarEstadoLote` y, si después falla el guardado, compensa con el mismo método y `DISPONIBLE` (patrón Saga).
 
 `@EnableFeignClients` está en `MsAdopcionServiceApplication`. Cada `@FeignClient` tiene `name` igual al `spring.application.name` del otro servicio (así lo busca en Eureka), `fallback` y `dismiss404 = true`.
 
@@ -392,13 +418,17 @@ classDiagram
     class Adopcion {
         <<DTO>>
         -Integer id
-        -Integer mascotaId
         -Integer adoptanteId
         -LocalDate fecha
         -String estado
         -String observacion
-        -Mascota mascota
+        -List~DetalleAdopcion~ detalles
         -Adoptante adoptante
+    }
+    class DetalleAdopcion {
+        <<DTO>>
+        -Integer mascotaId
+        -Mascota mascota
     }
     class Mascota {
         <<DTO>>
@@ -420,7 +450,8 @@ classDiagram
     Seguimiento "1" *-- "0..*" Visita : visitas
     Visita --> EstadoVisita
     Seguimiento --> Adopcion
-    Adopcion --> Mascota
+    Adopcion --> DetalleAdopcion
+    DetalleAdopcion --> Mascota
     Adopcion --> Adoptante
     AdopcionFeign ..> Adopcion
 ```
