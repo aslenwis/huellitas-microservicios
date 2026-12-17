@@ -2,15 +2,6 @@
   <h2>Nueva solicitud de adopción</h2>
   <form [formGroup]="form" (ngSubmit)="crear()" class="form columnas">
     <label>
-      Mascota (solo disponibles)
-      <select formControlName="mascotaId">
-        <option [ngValue]="0" disabled>Seleccione</option>
-        @for (m of disponibles(); track m.id) {
-          <option [ngValue]="m.id">{{ m.nombre }} ({{ m.especie }})</option>
-        }
-      </select>
-    </label>
-    <label>
       Adoptante
       <select formControlName="adoptanteId">
         <option [ngValue]="0" disabled>Seleccione</option>
@@ -19,12 +10,47 @@
         }
       </select>
     </label>
+    <label>
+      Mascota (solo disponibles)
+      <select [formControl]="mascotaElegida">
+        <option [ngValue]="0" disabled>Seleccione</option>
+        @for (m of disponibles(); track m.id) {
+          <option [ngValue]="m.id">{{ m.nombre }} ({{ m.especie }})</option>
+        }
+      </select>
+    </label>
+    <div class="acciones fin">
+      <button type="button" class="secundario" [disabled]="mascotaElegida.value === 0" (click)="agregarAlCarrito()">
+        Agregar a la solicitud
+      </button>
+    </div>
+
+    <!-- El "carrito": mascotas elegidas; se envían todas juntas en un solo POST -->
+    <div class="completo">
+      <strong>Mascotas en la solicitud ({{ carrito().length }})</strong>
+      @if (carrito().length === 0) {
+        <p><small>Todavía no agregó mascotas.</small></p>
+      } @else {
+        <table>
+          <tbody>
+            @for (m of carrito(); track m.id) {
+              <tr>
+                <td>{{ m.nombre }}</td>
+                <td>{{ m.especie }} · {{ m.raza }}</td>
+                <td class="acciones"><button type="button" class="peligro" (click)="quitarDelCarrito(m)">Quitar</button></td>
+              </tr>
+            }
+          </tbody>
+        </table>
+      }
+    </div>
+
     <label class="completo">
       Observación
       <input formControlName="observacion" placeholder="Ej. Tiene patio amplio">
     </label>
-    @if (form.touched && form.invalid) {
-      <small class="error completo">Seleccione la mascota y el adoptante</small>
+    @if (form.touched && (form.invalid || carrito().length === 0)) {
+      <small class="error completo">Seleccione el adoptante y agregue al menos una mascota</small>
     }
     <div class="acciones completo">
       <button type="submit">Registrar solicitud</button>
@@ -36,15 +62,15 @@
   <h2>Solicitudes</h2>
   <table>
     <thead>
-      <tr><th>ID</th><th>Fecha</th><th>Mascota</th><th>Adoptante</th><th>Observación</th><th>Estado</th><th></th></tr>
+      <tr><th>ID</th><th>Fecha</th><th>Mascotas</th><th>Adoptante</th><th>Observación</th><th>Estado</th><th></th></tr>
     </thead>
     <tbody>
       @for (a of adopciones(); track a.id) {
         <tr>
           <td>{{ a.id }}</td>
           <td>{{ a.fecha | date: 'dd/MM/yyyy' }}</td>
-          <!-- mascota y adoptante llegan por Feign; si el servicio cae dicen "Servicio no disponible" -->
-          <td>{{ a.mascota?.nombre }}</td>
+          <!-- mascotas y adoptante llegan por Feign; si el servicio cae dicen "Servicio no disponible" -->
+          <td>{{ nombresMascotas(a) }}</td>
           <td>{{ a.adoptante?.nombres }} {{ a.adoptante?.apellidos }}</td>
           <td>{{ a.observacion }}</td>
           <td><span class="estado" [class]="a.estado">{{ a.estado }}</span></td>

@@ -10,7 +10,9 @@ public interface MascotaService {
     Optional<Mascota> buscarPorId(Integer id);
     Mascota guardar(Mascota mascota);
     Optional<Mascota> actualizar(Integer id, Mascota mascota);
-    // Lo usará ms-adopcion por Feign al aprobar una solicitud
+    // Cambio de una sola mascota (uso manual desde Swagger o Postman)
     Optional<Mascota> cambiarEstado(Integer id, EstadoMascota estado);
+    // Adopción múltiple: cambia varias mascotas a la vez, todas o ninguna (una sola transacción)
+    List<Mascota> cambiarEstadoLote(List<Integer> ids, EstadoMascota estado);
     void eliminar(Integer id);
 }

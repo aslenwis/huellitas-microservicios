@@ -1,8 +1,10 @@
 package com.ejemplo.msadopcion.service.impl;
 
 import com.ejemplo.msadopcion.dto.Adoptante;
+import com.ejemplo.msadopcion.dto.CambioEstadoLote;
 import com.ejemplo.msadopcion.dto.Mascota;
 import com.ejemplo.msadopcion.entity.Adopcion;
+import com.ejemplo.msadopcion.entity.DetalleAdopcion;
 import com.ejemplo.msadopcion.entity.EstadoAdopcion;
 import com.ejemplo.msadopcion.feign.AdoptanteFeign;
 import com.ejemplo.msadopcion.feign.AdoptanteFeignFallback;
@@ -11,13 +13,17 @@ import com.ejemplo.msadopcion.feign.MascotaFeignFallback;
 import com.ejemplo.msadopcion.repository.AdopcionRepository;
 import com.ejemplo.msadopcion.service.AdopcionService;
 import lombok.RequiredArgsConstructor;
+import lombok.extern.slf4j.Slf4j;
 import org.springframework.http.HttpStatus;
 import org.springframework.stereotype.Service;
 import org.springframework.web.server.ResponseStatusException;
 import java.time.LocalDate;
+import java.util.HashSet;
 import java.util.List;
 import java.util.Optional;
+import java.util.Set;
 
+@Slf4j
 @Service
 @RequiredArgsConstructor
 public class AdopcionServiceImpl implements AdopcionService {
@@ -41,46 +47,76 @@ public class AdopcionServiceImpl implements AdopcionService {
         return adopcionRepository.findById(id).map(this::completar);
     }
 
-    // Paso 1 del flujo: crear la solicitud PENDIENTE después de validar por Feign
+    // Paso 1: crear la solicitud PENDIENTE con una o varias mascotas (el "carrito").
+    // Body: { "adoptanteId": 1, "observacion": "...", "detalles": [ {"mascotaId": 1}, {"mascotaId": 4} ] }
     @Override
     public Adopcion crear(Adopcion adopcion) {
-        Mascota mascota = obtenerMascota(adopcion.getMascotaId());
-        if (!DISPONIBLE.equals(mascota.getEstado())) {
-            throw error(HttpStatus.BAD_REQUEST, "La mascota " + mascota.getNombre() + " no está disponible");
-        }
         Adoptante adoptante = obtenerAdoptante(adopcion.getAdoptanteId());
+
+        List<DetalleAdopcion> detalles = adopcion.getDetalles();
+        if (detalles == null || detalles.isEmpty()) {
+            throw error(HttpStatus.BAD_REQUEST, "Agregue al menos una mascota a la solicitud");
+        }
+        // Se valida CADA mascota por Feign: que exista, que esté DISPONIBLE y que no se repita
+        Set<Integer> vistas = new HashSet<>();
+        for (DetalleAdopcion detalle : detalles) {
+            if (!vistas.add(detalle.getMascotaId())) {
+                throw error(HttpStatus.BAD_REQUEST, "La mascota " + detalle.getMascotaId() + " está repetida en la solicitud");
+            }
+            Mascota mascota = obtenerMascota(detalle.getMascotaId());
+            if (!DISPONIBLE.equals(mascota.getEstado())) {
+                throw error(HttpStatus.BAD_REQUEST, "La mascota " + mascota.getNombre() + " no está disponible");
+            }
+            detalle.setId(null);
+            detalle.setMascota(mascota);
+        }
 
         adopcion.setId(null);
         adopcion.setFecha(LocalDate.now());
         adopcion.setEstado(EstadoAdopcion.PENDIENTE);
+        // TRANSACCIÓN LOCAL: save() es transaccional y, por cascade = ALL, inserta la cabecera
+        // y todos sus detalles en una sola transacción de ms_adopcion (todo o nada).
         Adopcion guardada = adopcionRepository.save(adopcion);
-        guardada.setMascota(mascota);
         guardada.setAdoptante(adoptante);
         return guardada;
     }
 
-    // Paso 3: aprobar = solicitud APROBADA + mascota ADOPTADA (PUT por Feign)
+    // Paso 3: aprobar = TODAS las mascotas pasan a ADOPTADA y la solicitud a APROBADA.
+    // Son dos bases distintas (ms_mascota y ms_adopcion), así que no cabe en una sola
+    // transacción: se usa el patrón SAGA (pasos locales + compensación si algo falla).
     @Override
     public Adopcion aprobar(Integer id) {
         Adopcion adopcion = obtenerPendiente(id);
+        List<Integer> mascotaIds = adopcion.getDetalles().stream().map(DetalleAdopcion::getMascotaId).toList();
 
-        // Puede que otra solicitud de la misma mascota ya se haya aprobado
-        Mascota mascota = obtenerMascota(adopcion.getMascotaId());
-        if (!DISPONIBLE.equals(mascota.getEstado())) {
-            throw error(HttpStatus.BAD_REQUEST, "La mascota " + mascota.getNombre() + " ya no está disponible");
+        // Validación previa: puede que otra solicitud ya se haya llevado alguna de las mascotas
+        for (Integer mascotaId : mascotaIds) {
+            Mascota mascota = obtenerMascota(mascotaId);
+            if (!DISPONIBLE.equals(mascota.getEstado())) {
+                throw error(HttpStatus.BAD_REQUEST, "La mascota " + mascota.getNombre() + " ya no está disponible");
+            }
         }
 
-        // Primero se marca la mascota; si ms-mascota está caído no se aprueba nada
-        Mascota actualizada = mascotaFeign.cambiarEstado(adopcion.getMascotaId(), ADOPTADA);
-        if (actualizada == null || esFallback(actualizada)) {
-            throw error(HttpStatus.SERVICE_UNAVAILABLE, "No se pudo marcar la mascota como ADOPTADA: servicio no disponible");
+        // Saga, paso 1 (en ms-mascota): marcar todas como ADOPTADA en UNA transacción de su base.
+        // Si ms-mascota está caído, el fallback devuelve una lista vacía y no se aprueba nada.
+        List<Mascota> actualizadas = mascotaFeign.cambiarEstadoLote(new CambioEstadoLote(mascotaIds, ADOPTADA));
+        if (actualizadas == null || actualizadas.size() != mascotaIds.size()) {
+            throw error(HttpStatus.SERVICE_UNAVAILABLE, "No se pudieron marcar las mascotas como ADOPTADA: servicio no disponible");
         }
 
-        adopcion.setEstado(EstadoAdopcion.APROBADA);
-        return completar(adopcionRepository.save(adopcion));
+        // Saga, paso 2 (aquí): guardar la solicitud APROBADA.
+        // Si falla, COMPENSACIÓN: deshacer el paso 1 devolviendo las mascotas a DISPONIBLE.
+        try {
+            adopcion.setEstado(EstadoAdopcion.APROBADA);
+            return completar(adopcionRepository.save(adopcion));
+        } catch (RuntimeException e) {
+            log.error("No se pudo aprobar la solicitud {}; se compensa devolviendo las mascotas {} a DISPONIBLE", id, mascotaIds);
+            mascotaFeign.cambiarEstadoLote(new CambioEstadoLote(mascotaIds, DISPONIBLE));
+            throw error(HttpStatus.INTERNAL_SERVER_ERROR, "No se pudo aprobar la solicitud; las mascotas volvieron a DISPONIBLE");
+        }
     }
 
-    // Rechazar solo cambia la solicitud; la mascota sigue DISPONIBLE
+    // Rechazar solo cambia la solicitud; las mascotas siguen DISPONIBLES
     @Override
     public Adopcion rechazar(Integer id, String observacion) {
         Adopcion adopcion = obtenerPendiente(id);
@@ -91,6 +127,7 @@ public class AdopcionServiceImpl implements AdopcionService {
         return completar(adopcionRepository.save(adopcion));
     }
 
+    // Borra la cabecera y, por cascade, sus detalles
     @Override
     public void eliminar(Integer id) {
         adopcionRepository.deleteById(id);
@@ -100,7 +137,7 @@ public class AdopcionServiceImpl implements AdopcionService {
 
     // Paso 2: llena los @Transient. Si un servicio cayó, el fallback pone "Servicio no disponible"
     private Adopcion completar(Adopcion adopcion) {
-        adopcion.setMascota(mascotaFeign.buscarPorId(adopcion.getMascotaId()));
+        adopcion.getDetalles().forEach(d -> d.setMascota(mascotaFeign.buscarPorId(d.getMascotaId())));
         adopcion.setAdoptante(adoptanteFeign.buscarPorId(adopcion.getAdoptanteId()));
         return adopcion;
     }
@@ -123,7 +160,7 @@ public class AdopcionServiceImpl implements AdopcionService {
         if (mascota == null) {
             throw error(HttpStatus.BAD_REQUEST, "No existe la mascota " + mascotaId);
         }
-        if (esFallback(mascota)) {
+        if (MascotaFeignFallback.NO_DISPONIBLE.equals(mascota.getNombre())) {
             throw error(HttpStatus.SERVICE_UNAVAILABLE, "ms-mascota-service no disponible");
         }
         return mascota;
@@ -141,10 +178,6 @@ public class AdopcionServiceImpl implements AdopcionService {
             throw error(HttpStatus.SERVICE_UNAVAILABLE, "ms-adoptante-service no disponible");
         }
         return adoptante;
-    }
-
-    private boolean esFallback(Mascota mascota) {
-        return MascotaFeignFallback.NO_DISPONIBLE.equals(mascota.getNombre());
     }
 
     // ResponseStatusException: Spring responde con ese código HTTP y el mensaje

@@ -7,7 +7,7 @@
         <option [ngValue]="0" disabled>Seleccione</option>
         @for (a of sinSeguimiento(); track a.id) {
           <option [ngValue]="a.id">
-            #{{ a.id }} · {{ a.mascota?.nombre }} → {{ a.adoptante?.nombres }} {{ a.adoptante?.apellidos }}
+            #{{ a.id }} · {{ nombresMascotas(a) }} → {{ a.adoptante?.nombres }} {{ a.adoptante?.apellidos }}
           </option>
         }
       </select>
@@ -23,7 +23,7 @@
 
 @if (seleccionado(); as s) {
   <section class="card resaltada">
-    <h2>Nueva visita · {{ s.adopcion?.mascota?.nombre }} (adopción #{{ s.adopcionId }})</h2>
+    <h2>Nueva visita · {{ nombresMascotas(s.adopcion) }} (adopción #{{ s.adopcionId }})</h2>
     <form [formGroup]="formVisita" (ngSubmit)="agregarVisita()" class="form columnas">
       <label>
         Fecha
@@ -57,7 +57,7 @@
   <section class="card">
     <div class="cabecera">
       <div>
-        <h2>{{ s.adopcion?.mascota?.nombre ?? 'Mascota' }} → {{ s.adopcion?.adoptante?.nombres }} {{ s.adopcion?.adoptante?.apellidos }}</h2>
+        <h2>{{ nombresMascotas(s.adopcion) || 'Mascotas' }} → {{ s.adopcion?.adoptante?.nombres }} {{ s.adopcion?.adoptante?.apellidos }}</h2>
         <small>
           Adopción #{{ s.adopcionId }} · estado {{ s.adopcion?.estado }} · inicio {{ s.fechaInicio | date: 'dd/MM/yyyy' }}
           · id Mongo <code>{{ s.id }}</code>

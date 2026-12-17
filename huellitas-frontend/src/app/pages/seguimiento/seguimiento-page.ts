@@ -1,7 +1,7 @@
 import { Component, OnInit, computed, inject, signal } from '@angular/core';
 import { DatePipe } from '@angular/common';
 import { FormBuilder, ReactiveFormsModule, Validators } from '@angular/forms';
-import { Adopcion } from '../../models/adopcion';
+import { Adopcion, nombresMascotas } from '../../models/adopcion';
 import { EstadoVisita, Seguimiento, Visita } from '../../models/seguimiento';
 import { AdopcionService } from '../../services/adopcion.service';
 import { NotificacionService } from '../../services/notificacion.service';
@@ -18,6 +18,7 @@ export class SeguimientoPage implements OnInit {
   private readonly notificacion = inject(NotificacionService);
   private readonly fb = inject(FormBuilder);
 
+  readonly nombresMascotas = nombresMascotas;
   readonly estados: EstadoVisita[] = ['BUENO', 'REGULAR', 'PREOCUPANTE'];
   readonly seguimientos = signal<Seguimiento[]>([]);
   readonly adopciones = signal<Adopcion[]>([]);

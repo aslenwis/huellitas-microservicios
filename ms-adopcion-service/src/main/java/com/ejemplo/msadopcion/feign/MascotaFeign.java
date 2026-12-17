@@ -1,11 +1,13 @@
 package com.ejemplo.msadopcion.feign;
 
+import com.ejemplo.msadopcion.dto.CambioEstadoLote;
 import com.ejemplo.msadopcion.dto.Mascota;
 import org.springframework.cloud.openfeign.FeignClient;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.PutMapping;
-import org.springframework.web.bind.annotation.RequestParam;
+import org.springframework.web.bind.annotation.RequestBody;
+import java.util.List;
 
 // name = spring.application.name de ms-mascota-service (así lo busca en Eureka)
 // dismiss404 = true: si la mascota no existe, devuelve null en vez de lanzar error.
@@ -17,6 +19,7 @@ public interface MascotaFeign {
     @GetMapping("/{id}")
     Mascota buscarPorId(@PathVariable("id") Integer id);
 
-    @PutMapping("/{id}/estado")
-    Mascota cambiarEstado(@PathVariable("id") Integer id, @RequestParam("estado") String estado);
+    // Cambia el estado de varias mascotas en UNA llamada y UNA transacción de ms-mascota
+    @PutMapping("/estado")
+    List<Mascota> cambiarEstadoLote(@RequestBody CambioEstadoLote cambio);
 }

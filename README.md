@@ -31,6 +31,7 @@ Navegador ──► Angular (4200) ──► Gateway (8080) ──► microservi
 - **Config Server:** entrega la configuración de cada servicio. La lee de la carpeta `config-data/` de este repositorio en GitHub.
 - **Eureka:** directorio donde cada servicio se registra con su dirección.
 - **Gateway:** única puerta de entrada. Recibe `/mascota/**`, `/adoptante/**`, `/adopcion/**`, `/veterinaria/**` y `/seguimiento/**` y los reenvía al servicio correcto.
+- **Adopción múltiple:** una solicitud tiene una cabecera (adoptante, fecha, estado) y un detalle con una o varias mascotas. Al aprobar, ms-mascota cambia todas en una sola transacción; si después falla guardar la solicitud, ms-adopcion compensa devolviéndolas a `DISPONIBLE` (patrón Saga).
 - **Feign + Circuit Breaker:** adopción consulta a mascota y adoptante; veterinaria consulta a mascota; seguimiento consulta a adopción. Si el servicio consultado está caído, responde un *fallback* ("Servicio no disponible").
 
 Más detalle (modelo de datos, diagramas de clases y de secuencia) en [`docs/defensa/README.md`](docs/defensa/README.md).
@@ -140,7 +141,7 @@ Abre **http://localhost:4200**. El frontend solo habla con el Gateway (`http://l
 
 ### Pruebas con Postman
 
-En `docs/defensa/huellitas.postman_collection.json` hay una colección con 39 peticiones y sus tests. En Postman: *Import* → elige el archivo → *Run collection*. Debe ejecutarse con todo el sistema levantado.
+En `docs/defensa/huellitas.postman_collection.json` hay una colección con 46 peticiones y sus tests. En Postman: *Import* → elige el archivo → *Run collection*. Debe ejecutarse con todo el sistema levantado.
 
 ---
 
@@ -148,7 +149,7 @@ En `docs/defensa/huellitas.postman_collection.json` hay una colección con 39 pe
 
 1. **Mascotas:** registra una mascota (queda `DISPONIBLE`). En `fotoUrl` puedes pegar el enlace de una imagen.
 2. **Adoptantes:** registra un adoptante (el DNI no se puede repetir).
-3. **Solicitudes:** crea una solicitud eligiendo mascota y adoptante (queda `PENDIENTE`). Pulsa **Aprobar**: la solicitud pasa a `APROBADA` y la mascota a `ADOPTADA`. O **Rechazar**.
+3. **Solicitudes:** elige el adoptante y agrega una o varias mascotas a la solicitud (como un carrito); al registrarla queda `PENDIENTE`. Pulsa **Aprobar**: la solicitud pasa a `APROBADA` y **todas** sus mascotas a `ADOPTADA` (todo o nada). O **Rechazar**.
 4. **Veterinaria:** registra controles o vacunas de una mascota.
 5. **Seguimiento:** inicia el seguimiento de una adopción aprobada y agrégale visitas.
 

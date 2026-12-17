@@ -13,8 +13,8 @@ export class AdopcionService {
     return this.http.get<Adopcion[]>(this.url);
   }
 
-  // Solo se envían mascotaId, adoptanteId y observacion; el resto lo pone el backend
-  crear(adopcion: Pick<Adopcion, 'mascotaId' | 'adoptanteId' | 'observacion'>): Observable<Adopcion> {
+  // Se envían adoptanteId, observacion y la lista de mascotas (detalles); el resto lo pone el backend
+  crear(adopcion: Pick<Adopcion, 'adoptanteId' | 'observacion' | 'detalles'>): Observable<Adopcion> {
     return this.http.post<Adopcion>(this.url, adopcion);
   }
 

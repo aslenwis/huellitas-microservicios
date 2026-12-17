@@ -26,7 +26,8 @@ public class AdopcionController {
                 .orElse(ResponseEntity.notFound().build());
     }
 
-    // Body: { "mascotaId": 1, "adoptanteId": 1, "observacion": "..." }
+    // Body (una o varias mascotas, como un carrito):
+    // { "adoptanteId": 1, "observacion": "...", "detalles": [ {"mascotaId": 1}, {"mascotaId": 4} ] }
     @PostMapping
     public ResponseEntity<Adopcion> crear(@RequestBody Adopcion adopcion) {
         return ResponseEntity.ok(adopcionService.crear(adopcion));

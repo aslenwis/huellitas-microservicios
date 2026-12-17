@@ -148,6 +148,40 @@
           ]
         },
         {
+          "name": "Crear mascota 3 (para el carrito)",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{gateway}}/mascota",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"nombre\": \"Luna\",\n  \"especie\": \"Gato\",\n  \"raza\": \"Mestizo\",\n  \"edad\": 2,\n  \"sexo\": \"Hembra\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Status 200', () => pm.response.to.have.status(200));",
+                  "pm.collectionVariables.set('mascota3Id', pm.response.json().id);"
+                ]
+              }
+            }
+          ]
+        },
+        {
           "name": "Listar mascotas",
           "request": {
             "method": "GET",
@@ -362,10 +396,10 @@
       ]
     },
     {
-      "name": "3. Adopción: flujo principal (PostgreSQL + Feign)",
+      "name": "3. Adopción: flujo principal y carrito (PostgreSQL + Feign)",
       "item": [
         {
-          "name": "Crear solicitud (PENDIENTE)",
+          "name": "Crear solicitud con 2 mascotas (carrito, PENDIENTE)",
           "request": {
             "method": "POST",
             "header": [
@@ -375,10 +409,10 @@
               }
             ],
             "url": "{{gateway}}/adopcion",
-            "description": "Paso 1: ms-adopcion valida por Feign que la mascota existe y está DISPONIBLE y que el adoptante existe.",
+            "description": "Paso 1 (adopción múltiple): una sola solicitud con varias mascotas en 'detalles'. ms-adopcion valida por Feign que cada mascota existe y está DISPONIBLE y que el adoptante existe; guarda cabecera y detalles en una sola transacción.",
             "body": {
               "mode": "raw",
-              "raw": "{\n  \"mascotaId\": {{mascotaId}},\n  \"adoptanteId\": {{adoptanteId}},\n  \"observacion\": \"Tiene patio amplio\"\n}",
+              "raw": "{\n  \"adoptanteId\": {{adoptanteId}},\n  \"observacion\": \"Tiene patio amplio\",\n  \"detalles\": [\n    { \"mascotaId\": {{mascotaId}} },\n    { \"mascotaId\": {{mascota3Id}} }\n  ]\n}",
               "options": {
                 "raw": {
                   "language": "json"
@@ -395,7 +429,8 @@
                   "pm.test('Status 200', () => pm.response.to.have.status(200));",
                   "pm.collectionVariables.set('adopcionId', pm.response.json().id);",
                   "pm.test('estado = PENDIENTE', () => pm.expect(pm.response.json().estado).to.eql('PENDIENTE'));",
-                  "pm.test('Mascota llenada por Feign', () => pm.expect(pm.response.json().mascota.nombre).to.eql('Rocky'));"
+                  "pm.test('2 mascotas en detalles', () => pm.expect(pm.response.json().detalles.length).to.eql(2));",
+                  "pm.test('Mascotas llenadas por Feign', () => pm.expect(pm.response.json().detalles.map(d => d.mascota.nombre)).to.eql(['Rocky', 'Luna']));"
                 ]
               }
             }
@@ -414,7 +449,7 @@
             "url": "{{gateway}}/adopcion",
             "body": {
               "mode": "raw",
-              "raw": "{\n  \"mascotaId\": 999999,\n  \"adoptanteId\": {{adoptanteId}}\n}",
+              "raw": "{\n  \"adoptanteId\": {{adoptanteId}},\n  \"detalles\": [ { \"mascotaId\": 999999 } ]\n}",
               "options": {
                 "raw": {
                   "language": "json"
@@ -436,12 +471,80 @@
           ]
         },
         {
-          "name": "Listar solicitudes (con mascota y adoptante)",
+          "name": "Solicitud con mascota repetida (400)",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{gateway}}/adopcion",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"adoptanteId\": {{adoptanteId}},\n  \"detalles\": [ { \"mascotaId\": {{mascota2Id}} }, { \"mascotaId\": {{mascota2Id}} } ]\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Status 400', () => pm.response.to.have.status(400));",
+                  "pm.test('Mensaje: repetida', () => pm.expect(pm.response.json().message).to.include('repetida'));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Solicitud sin mascotas (400)",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{gateway}}/adopcion",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"adoptanteId\": {{adoptanteId}},\n  \"detalles\": []\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Status 400', () => pm.response.to.have.status(400));",
+                  "pm.test('Mensaje: al menos una mascota', () => pm.expect(pm.response.json().message).to.include('al menos una mascota'));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Listar solicitudes (con mascotas y adoptante)",
           "request": {
             "method": "GET",
             "header": [],
             "url": "{{gateway}}/adopcion",
-            "description": "Paso 2: cada solicitud trae mascota y adoptante (@Transient) llenados por Feign."
+            "description": "Paso 2: cada detalle trae su mascota y la cabecera su adoptante (@Transient), llenados por Feign."
           },
           "event": [
             {
@@ -461,7 +564,7 @@
             "method": "PUT",
             "header": [],
             "url": "{{gateway}}/adopcion/{{adopcionId}}/aprobar",
-            "description": "Paso 3: PUT por Feign a ms-mascota (estado=ADOPTADA) y luego la solicitud pasa a APROBADA."
+            "description": "Paso 3 (Saga): un PUT por Feign a ms-mascota cambia TODAS las mascotas a ADOPTADA en una sola transacción; luego la solicitud pasa a APROBADA. Si guardar falla, se compensa devolviéndolas a DISPONIBLE."
           },
           "event": [
             {
@@ -471,7 +574,7 @@
                 "exec": [
                   "pm.test('Status 200', () => pm.response.to.have.status(200));",
                   "pm.test('estado = APROBADA', () => pm.expect(pm.response.json().estado).to.eql('APROBADA'));",
-                  "pm.test('Mascota ADOPTADA', () => pm.expect(pm.response.json().mascota.estado).to.eql('ADOPTADA'));"
+                  "pm.test('Todas las mascotas ADOPTADAS', () => pm.response.json().detalles.forEach(d => pm.expect(d.mascota.estado).to.eql('ADOPTADA')));"
                 ]
               }
             }
@@ -483,6 +586,26 @@
             "method": "GET",
             "header": [],
             "url": "{{gateway}}/mascota/{{mascotaId}}"
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Status 200', () => pm.response.to.have.status(200));",
+                  "pm.test('estado = ADOPTADA', () => pm.expect(pm.response.json().estado).to.eql('ADOPTADA'));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Ver mascota 3: también ADOPTADA",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": "{{gateway}}/mascota/{{mascota3Id}}"
           },
           "event": [
             {
@@ -510,7 +633,7 @@
             "url": "{{gateway}}/adopcion",
             "body": {
               "mode": "raw",
-              "raw": "{\n  \"mascotaId\": {{mascotaId}},\n  \"adoptanteId\": {{adoptanteId}}\n}",
+              "raw": "{\n  \"adoptanteId\": {{adoptanteId}},\n  \"detalles\": [ { \"mascotaId\": {{mascotaId}} } ]\n}",
               "options": {
                 "raw": {
                   "language": "json"
@@ -564,7 +687,7 @@
             "url": "{{gateway}}/adopcion",
             "body": {
               "mode": "raw",
-              "raw": "{\n  \"mascotaId\": {{mascota2Id}},\n  \"adoptanteId\": {{adoptanteId}}\n}",
+              "raw": "{\n  \"adoptanteId\": {{adoptanteId}},\n  \"detalles\": [ { \"mascotaId\": {{mascota2Id}} } ]\n}",
               "options": {
                 "raw": {
                   "language": "json"
@@ -600,7 +723,61 @@
                 "exec": [
                   "pm.test('Status 200', () => pm.response.to.have.status(200));",
                   "pm.test('estado = RECHAZADA', () => pm.expect(pm.response.json().estado).to.eql('RECHAZADA'));",
-                  "pm.test('La mascota sigue DISPONIBLE', () => pm.expect(pm.response.json().mascota.estado).to.eql('DISPONIBLE'));"
+                  "pm.test('La mascota sigue DISPONIBLE', () => pm.expect(pm.response.json().detalles[0].mascota.estado).to.eql('DISPONIBLE'));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Lote en mascota con una ya ADOPTADA (400, no cambia ninguna)",
+          "request": {
+            "method": "PUT",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{gateway}}/mascota/estado",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"ids\": [ {{mascota2Id}}, {{mascotaId}} ],\n  \"estado\": \"ADOPTADA\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "description": "Endpoint que usa ms-adopcion al aprobar. @Transactional: la mascota 2 está DISPONIBLE, pero como la 1 ya está ADOPTADA, no se cambia ninguna (todo o nada)."
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Status 400', () => pm.response.to.have.status(400));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Ver mascota 2: sigue DISPONIBLE",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": "{{gateway}}/mascota/{{mascota2Id}}"
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Status 200', () => pm.response.to.have.status(200));",
+                  "pm.test('estado = DISPONIBLE', () => pm.expect(pm.response.json().estado).to.eql('DISPONIBLE'));"
                 ]
               }
             }
@@ -1067,6 +1244,25 @@
               }
             }
           ]
+        },
+        {
+          "name": "Eliminar mascota 3",
+          "request": {
+            "method": "DELETE",
+            "header": [],
+            "url": "{{gateway}}/mascota/{{mascota3Id}}"
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Status 204', () => pm.response.to.have.status(204));"
+                ]
+              }
+            }
+          ]
         }
       ]
     }
@@ -1094,6 +1290,10 @@
     },
     {
       "key": "mascota2Id",
+      "value": ""
+    },
+    {
+      "key": "mascota3Id",
       "value": ""
     },
     {

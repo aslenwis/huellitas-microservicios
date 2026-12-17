@@ -1,5 +1,6 @@
 package com.ejemplo.msmascota.controller;
 
+import com.ejemplo.msmascota.dto.CambioEstadoLote;
 import com.ejemplo.msmascota.entity.EstadoMascota;
 import com.ejemplo.msmascota.entity.Mascota;
 import com.ejemplo.msmascota.service.MascotaService;
@@ -49,13 +50,20 @@ public class MascotaController {
                 .orElse(ResponseEntity.notFound().build());
     }
 
-    // PUT /mascota/{id}/estado?estado=ADOPTADA  (lo llamará ms-adopcion al aprobar)
+    // PUT /mascota/{id}/estado?estado=ADOPTADA  (una sola mascota; uso manual)
     @PutMapping("/{id}/estado")
     public ResponseEntity<Mascota> cambiarEstado(@PathVariable Integer id,
                                                  @RequestParam EstadoMascota estado) {
         return mascotaService.cambiarEstado(id, estado)
                 .map(ResponseEntity::ok)
                 .orElse(ResponseEntity.notFound().build());
+    }
+
+    // PUT /mascota/estado  body: { "ids": [1, 4], "estado": "ADOPTADA" }
+    // Lo llama ms-adopcion al aprobar una adopción múltiple: cambia todas o ninguna.
+    @PutMapping("/estado")
+    public ResponseEntity<List<Mascota>> cambiarEstadoLote(@RequestBody CambioEstadoLote cambio) {
+        return ResponseEntity.ok(mascotaService.cambiarEstadoLote(cambio.getIds(), cambio.getEstado()));
     }
 
     @DeleteMapping("/{id}")
