@@ -4,7 +4,8 @@ Todos los microservicios siguen las mismas capas (como en las guías del curso):
 
 | Capa | Paquete | Responsabilidad |
 |---|---|---|
-| Controller | `controller/` | Recibe HTTP (`@RestController`) y responde con `ResponseEntity` |
+| Controller | `controller/` | Recibe HTTP (`@RestController`) y responde con `ResponseEntity`; el body se valida con `@Valid` |
+| Manejo de errores | `controller/ManejadorErrores` | `@RestControllerAdvice`: convierte un dato inválido (Bean Validation) o un JSON mal formado en **400** con un `message` legible |
 | Service | `service/` (interfaz) + `service/impl/` (`@Service`) | Reglas de negocio y llamadas Feign |
 | Repository | `repository/` | Acceso a datos: `JpaRepository` (SQL) o `MongoRepository` (Mongo) |
 | Entity | `entity/` | Tabla (`@Entity`) o documento (`@Document`), más los enums |
@@ -12,6 +13,8 @@ Todos los microservicios siguen las mismas capas (como en las guías del curso):
 | Feign | `feign/` | Cliente HTTP declarativo (`@FeignClient`) + su fallback (`@Component`) |
 
 Paquete base `com.ejemplo.<servicio>`. Lombok (`@Data`, `@RequiredArgsConstructor`) genera getters, setters y constructores; en los diagramas solo se muestran los atributos.
+
+`ManejadorErrores` es igual en los 5 servicios; para no repetirlo se dibuja solo en ms-mascota-service. No lleva flecha porque nadie lo llama: Spring lo invoca cuando un controller lanza una excepción de validación.
 
 Notación: `..|>` implementa, `--|>` extiende, `-->` usa (inyección por constructor), `..>` depende de o devuelve, `*--` contiene (composición).
 
@@ -33,6 +36,11 @@ classDiagram
         +cambiarEstado(Integer id, EstadoMascota estado) ResponseEntity~Mascota~
         +cambiarEstadoLote(CambioEstadoLote c) ResponseEntity~List~Mascota~~
         +eliminar(Integer id) ResponseEntity~Void~
+    }
+    class ManejadorErrores {
+        <<RestControllerAdvice>>
+        +validacion(MethodArgumentNotValidException ex) ResponseEntity~Map~
+        +jsonInvalido(HttpMessageNotReadableException ex) ResponseEntity~Map~
     }
     class MascotaService {
         <<interface>>

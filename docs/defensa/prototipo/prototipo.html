@@ -41,6 +41,9 @@
   .gris { color: #888; }
   .linea-texto { height: 9px; background: #ddd; border-radius: 4px; }
   .n { position: absolute; width: 24px; height: 24px; border-radius: 50%; background: var(--nota); color: #fff; font-weight: 700; font-size: 13px; display: flex; align-items: center; justify-content: center; z-index: 2; }
+  .filtro { display: flex; gap: 10px; align-items: center; margin-bottom: 8px; font-size: 12px; }
+  .chip { display: inline-block; border: 1.5px solid var(--linea); border-radius: 12px; padding: 1px 10px; font-size: 12px; }
+  .chip.activo { background: #555; color: #fff; }
   .aviso { border: 1.5px dashed var(--linea); border-radius: 4px; padding: 6px 10px; font-size: 12.5px; background: var(--fondo); }
   .carrito { border: 1.5px dashed var(--linea); border-radius: 6px; padding: 8px 10px; background: #fafafa; }
   .modal { position: absolute; border: 2px solid var(--linea); background: #fff; border-radius: 6px; padding: 14px; box-shadow: 4px 4px 0 #ccc; z-index: 3; }
@@ -112,6 +115,7 @@
     </div>
     <div class="tarjeta">
       <h2>Mascotas del refugio</h2>
+      <div class="filtro"><span class="n" style="position:relative;display:inline-flex;width:18px;height:18px;font-size:11px">6</span><div class="caja" style="flex:1">Buscar por ID, nombre, especie o raza</div><div class="caja sel" style="width:170px">Todos los estados</div><span class="boton chico">Limpiar</span><span class="gris">3 de 3</span></div>
       <table>
         <tr><th>Foto</th><th>ID</th><th>Nombre</th><th>Especie / raza</th><th>Edad</th><th>Sexo</th><th>Estado <span class="n" style="position:relative;display:inline-flex;width:18px;height:18px;font-size:11px">4</span></th><th></th></tr>
         <tr><td><div class="img"></div></td><td>1</td><td>Firulais</td><td>Perro · Mestizo</td><td>3</td><td>Macho</td><td><span class="estado">DISPONIBLE</span></td><td><span class="boton chico">Editar</span> <span class="boton chico">Eliminar</span></td></tr>
@@ -145,10 +149,20 @@
     <div class="aviso" style="position:absolute;right:20px;top:64px;width:280px">✖ Ya existe un adoptante con ese DNI <span class="n" style="position:relative;display:inline-flex;width:18px;height:18px;font-size:11px">2</span></div>
     <div class="tarjeta">
       <h2>Adoptantes</h2>
+      <div class="filtro"><span class="n" style="position:relative;display:inline-flex;width:18px;height:18px;font-size:11px">3</span><div class="caja" style="flex:1">Buscar por ID, DNI, nombre, teléfono o correo</div><span class="boton chico">Limpiar</span><span class="gris">2 de 2</span></div>
       <table>
         <tr><th>ID</th><th>DNI</th><th>Nombre</th><th>Teléfono</th><th>Correo</th><th>Dirección</th><th></th></tr>
-        <tr><td>1</td><td>74125836</td><td>Carlos Ramos Huanca</td><td>951 000 111</td><td>carlos@…</td><td>Jr. Lima 123</td><td><span class="boton chico">Editar</span> <span class="boton chico">Eliminar</span></td></tr>
-        <tr><td>2</td><td>88276064</td><td>Ana Quispe Mamani</td><td>951 000 222</td><td>ana@…</td><td>Av. Huancané 45</td><td><span class="boton chico">Editar</span> <span class="boton chico">Eliminar</span></td></tr>
+        <tr><td>1</td><td>74125836</td><td>Carlos Ramos Huanca</td><td>951 000 111</td><td>carlos@…</td><td>Jr. Lima 123</td><td><span class="boton chico">Solicitudes</span><span class="n" style="position:relative;display:inline-flex;width:18px;height:18px;font-size:11px;margin:0 4px">4</span><span class="boton chico">Editar</span> <span class="boton chico">Eliminar</span></td></tr>
+        <tr><td>2</td><td>88276064</td><td>Ana Quispe Mamani</td><td>951 000 222</td><td>ana@…</td><td>Av. Huancané 45</td><td><span class="boton chico">Solicitudes</span> <span class="boton chico">Editar</span> <span class="boton chico">Eliminar</span></td></tr>
+      </table>
+    </div>
+    <div class="tarjeta" style="border-style:dashed">
+      <span class="n" style="right:-8px;top:-10px">5</span>
+      <h2>Solicitudes de Carlos Ramos Huanca</h2>
+      <div style="font-size:12.5px">Mascotas adoptadas: <b>Firulais y Michi</b></div>
+      <table style="margin-top:6px">
+        <tr><th>ID</th><th>Fecha</th><th>Mascotas</th><th>Estado</th></tr>
+        <tr><td>12</td><td>17/12/2026</td><td>Firulais y Michi</td><td><span class="estado">APROBADA</span></td></tr>
       </table>
     </div>
   </div>
@@ -182,6 +196,7 @@
     </div>
     <div class="tarjeta">
       <h2>Solicitudes</h2>
+      <div class="filtro"><span class="n" style="position:relative;display:inline-flex;width:18px;height:18px;font-size:11px">7</span><span class="chip activo">TODAS (3)</span><span class="chip">PENDIENTE (1)</span><span class="chip">APROBADA (1)</span><span class="chip">RECHAZADA (1)</span><div class="caja" style="flex:1">Buscar por ID, mascota o adoptante</div></div>
       <table>
         <tr><th>ID</th><th>Fecha</th><th>Mascotas</th><th>Adoptante</th><th>Observación</th><th>Estado</th><th></th></tr>
         <tr><td>12</td><td>17/12/2026</td><td>Firulais y Michi</td><td>Carlos Ramos</td><td>Tiene patio amplio</td><td><span class="estado">PENDIENTE</span></td><td><span class="boton chico">Aprobar</span> <span class="boton chico">Rechazar</span> <span class="boton chico">Eliminar</span><span class="n" style="position:relative;display:inline-flex;width:18px;height:18px;font-size:11px;margin-left:6px">5</span></td></tr>
@@ -190,7 +205,7 @@
       </table>
     </div>
   </div>
-  <div class="modal" style="left:560px;top:520px;width:360px">
+  <div class="modal" style="left:400px;top:640px;width:380px">
     <span class="n" style="right:-10px;top:-10px">6</span>
     <b>¿Aprobar la adopción de Firulais y Michi?</b><br><span class="gris" style="font-size:12.5px">Todas quedarán ADOPTADAS.</span>
     <div style="text-align:right;margin-top:10px"><span class="boton">Cancelar</span> <span class="boton principal">Aceptar</span></div>
@@ -218,6 +233,7 @@
     </div>
     <div class="tarjeta">
       <h2>Controles veterinarios</h2>
+      <div class="filtro"><span class="n" style="position:relative;display:inline-flex;width:18px;height:18px;font-size:11px">4</span><div class="caja" style="flex:1">Buscar por ID, mascota, descripción o veterinario</div><div class="caja sel" style="width:170px">Todos los tipos</div><span class="boton chico">Limpiar</span><span class="gris">2 de 2</span></div>
       <table>
         <tr><th>ID</th><th>Fecha</th><th>Mascota <span class="n" style="position:relative;display:inline-flex;width:18px;height:18px;font-size:11px">3</span></th><th>Tipo</th><th>Descripción</th><th>Veterinario</th><th></th></tr>
         <tr><td>1</td><td>01/12/2026</td><td>Rocky</td><td>VACUNA</td><td>Vacuna antirrábica</td><td>Dr. Mamani</td><td><span class="boton chico">Editar</span> <span class="boton chico">Eliminar</span></td></tr>
@@ -250,6 +266,7 @@
         <span class="boton principal">Guardar visita</span><span class="boton">Cancelar</span>
       </div>
     </div>
+    <div class="filtro"><span class="n" style="position:relative;display:inline-flex;width:18px;height:18px;font-size:11px">4</span><div class="caja" style="flex:1">Buscar por mascota, adoptante o N.º de adopción</div><div class="caja sel" style="width:200px">Última visita: todas</div><span class="boton chico">Limpiar</span><span class="gris">1 de 1</span></div>
     <div class="tarjeta">
       <span class="n" style="right:-8px;top:-10px">3</span>
       <div class="fila" style="justify-content:space-between">
