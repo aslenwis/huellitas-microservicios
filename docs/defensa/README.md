@@ -11,6 +11,7 @@ Contenido:
 4. [Diagrama de secuencia del flujo principal](#4-diagrama-de-secuencia-del-flujo-principal)
 5. [Diagramas de clases por microservicio](diagramas-de-clases.md)
 6. [Colección de Postman](#6-colección-de-postman)
+7. [Validación de datos y pruebas unitarias](#7-validación-de-datos-y-pruebas-unitarias)
 
 Los diagramas están en Mermaid: GitHub los dibuja solos. Para exportarlos como imagen, pegar el bloque en <https://mermaid.live>.
 
@@ -346,7 +347,7 @@ sequenceDiagram
 
 | Código | Cuándo | Ejemplo para mostrar |
 |---|---|---|
-| 400 | Regla de negocio no cumplida (el servicio responde con `message`) | Solicitud para una mascota `ADOPTADA`, con una mascota repetida o sin mascotas; aprobar dos veces |
+| 400 | Regla de negocio no cumplida o dato inválido (el servicio responde con `message`) | Solicitud para una mascota `ADOPTADA`, con una mascota repetida o sin mascotas; aprobar dos veces; DNI de 7 dígitos (Bean Validation) |
 | 404 | El registro pedido no existe | `GET /mascota/999999`; `POST /seguimiento/1/visita` (el id debe ser un ObjectId) |
 | 409 | Dato duplicado | Adoptante con DNI repetido; segundo seguimiento de la misma adopción |
 | 503 | Servicio no disponible (Gateway sin instancias, o dependencia caída al crear o aprobar) | Los casos de la tabla anterior |
@@ -392,8 +393,53 @@ Están en [diagramas-de-clases.md](diagramas-de-clases.md), uno por microservici
 
 Archivo: [`huellitas.postman_collection.json`](huellitas.postman_collection.json). Se importa en Postman con *Import*.
 
-- Tiene 46 peticiones (69 pruebas) en 7 carpetas, en el orden del flujo: infraestructura → mascota → adoptante → adopción → veterinaria → seguimiento → limpieza.
+- Tiene 50 peticiones (77 pruebas) en 7 carpetas, en el orden del flujo: infraestructura → mascota → adoptante → adopción → veterinaria → seguimiento → limpieza.
 - Variables de la colección: `gateway` (8080), `config` (7070) y `eureka` (8761). Cada POST guarda el ID creado (`mascotaId`, `adopcionId`, `seguimientoId`…) para las peticiones siguientes.
 - Cada petición tiene *tests*: comprueban el código HTTP y los datos clave (por ejemplo, que al aprobar la mascota quede `ADOPTADA`). Con *Run collection* se ejecuta todo y se ve el resultado de cada test.
-- Incluye los casos de error que conviene mostrar: DNI repetido (409), mascota inexistente (400), mascota no disponible (400), aprobar dos veces (400), seguimiento de una solicitud rechazada (400) y seguimiento repetido (409).
+- Incluye los casos de error que conviene mostrar: DNI repetido (409), mascota inexistente (400), mascota no disponible (400), aprobar dos veces (400), seguimiento de una solicitud rechazada (400), seguimiento repetido (409) y datos inválidos (400: mascota sin nombre, DNI de 7 dígitos, control con fecha futura).
+- "Solicitudes del adoptante" prueba `GET /adopcion/adoptante/{id}`: las mascotas que tiene una persona.
 - La carpeta **6. Limpieza** borra lo que creó la colección. Si quieres conservar los datos para la presentación, no la ejecutes.
+
+---
+
+## 7. Validación de datos y pruebas unitarias
+
+### 7.1 Validación en dos capas
+
+| Capa | Cómo | Para qué |
+|---|---|---|
+| Angular | `Validators` en los formularios reactivos (`required`, `pattern`, `min`, `max`, `maxLength`) | Comodidad: el usuario ve el error antes de enviar |
+| Backend | **Bean Validation**: anotaciones en la entidad (`@NotBlank`, `@Size`, `@Pattern`, `@Email`, `@Min`, `@Max`, `@PastOrPresent`) y `@Valid` en el `@RequestBody` del controller | Seguridad: a la API se puede llamar sin Angular (Postman, Swagger), así que la regla se revisa siempre en el servidor |
+
+- Dependencia: `spring-boot-starter-validation` en el `pom.xml` de los 5 servicios.
+- Si un dato no cumple, Spring lanza `MethodArgumentNotValidException`. La clase `ManejadorErrores` (`@RestControllerAdvice`, en `controller/`) la convierte en **400** con un `message` legible, por ejemplo `"El DNI debe tener exactamente 8 dígitos; El correo no tiene un formato válido"`. Tiene la misma forma que el error de Spring, así que el `errorInterceptor` de Angular lo muestra igual.
+- Un JSON mal formado o un valor que no está en el enum (`"tipo": "OTRO"`) también responde 400 (`HttpMessageNotReadableException`).
+- Las reglas de negocio que necesitan consultar otro servicio o la base (mascota `DISPONIBLE`, DNI repetido) siguen en el *service* con `ResponseStatusException`: una anotación no puede llamar por Feign.
+
+| Entidad | Reglas |
+|---|---|
+| Mascota | nombre obligatorio (máx. 60); especie obligatoria; edad 0–30; sexo `Macho` o `Hembra`; `fotoUrl` vacía o `http(s)://` (máx. 255) |
+| Adoptante | DNI de 8 dígitos; nombres y apellidos obligatorios; teléfono vacío o de 9 dígitos; correo con formato válido |
+| Adopcion | `adoptanteId` obligatorio; al menos un detalle; cada detalle con `mascotaId` (`@Valid` en la lista); observación máx. 255 |
+| Control | `mascotaId` y tipo obligatorios; fecha no futura; descripción y veterinario obligatorios |
+| Seguimiento / Visita | `adopcionId` obligatorio; la visita lleva estado y nota (máx. 500) |
+
+### 7.2 Pruebas unitarias (JUnit 5 + Mockito)
+
+Prueban la lógica de una clase **sin levantar Spring, la base de datos ni los otros servicios**: Mockito crea *mocks* del repositorio y de los clientes Feign, y cada prueba decide qué responden.
+
+| Clase de prueba | Pruebas | Qué cubre |
+|---|---|---|
+| `ms-adopcion-service` → `AdopcionServiceImplTest` | 13 | Carrito válido, sin mascotas, repetida, no disponible, inexistente (`null` por `dismiss404`), servicio caído (503); aprobar en lote, mascota caída (503), **compensación de la Saga** (lote `DISPONIBLE` y 500), aprobar dos veces, inexistente (404); rechazar; listar por adoptante |
+| `ms-mascota-service` → `MascotaServiceImplTest` | 6 | Nueva = `DISPONIBLE`; editar conserva el estado; lote todo o nada (una ya adoptada o inexistente → no guarda ninguna); lote de compensación |
+| `ms-adoptante-service` → `AdoptanteValidacionTest` | 5 | Reglas de Bean Validation del adoptante (DNI, nombres, correo, teléfono) |
+
+Se ejecutan desde la carpeta de cada servicio:
+
+```bash
+./mvnw test -Dtest=AdopcionServiceImplTest
+```
+
+Total: **24 pruebas unitarias**, todas pasan. Las pruebas de integración (todo levantado, a través del Gateway) son las de Postman/Newman.
+
+> `./mvnw test` sin `-Dtest` también ejecuta `contextLoads`, que levanta Spring completo y necesita el Config Server encendido.

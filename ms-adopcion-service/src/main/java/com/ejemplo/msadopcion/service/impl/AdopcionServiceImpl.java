@@ -47,6 +47,15 @@ public class AdopcionServiceImpl implements AdopcionService {
         return adopcionRepository.findById(id).map(this::completar);
     }
 
+    // Solicitudes de un adoptante (con sus mascotas completadas por Feign).
+    // Las mascotas que "tiene" son las de sus solicitudes APROBADA.
+    @Override
+    public List<Adopcion> listarPorAdoptante(Integer adoptanteId) {
+        List<Adopcion> adopciones = adopcionRepository.findByAdoptanteId(adoptanteId);
+        adopciones.forEach(this::completar);
+        return adopciones;
+    }
+
     // Paso 1: crear la solicitud PENDIENTE con una o varias mascotas (el "carrito").
     // Body: { "adoptanteId": 1, "observacion": "...", "detalles": [ {"mascotaId": 1}, {"mascotaId": 4} ] }
     @Override

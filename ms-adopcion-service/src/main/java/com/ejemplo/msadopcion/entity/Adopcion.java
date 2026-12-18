@@ -13,6 +13,10 @@ import jakarta.persistence.Id;
 import jakarta.persistence.JoinColumn;
 import jakarta.persistence.OneToMany;
 import jakarta.persistence.Transient;
+import jakarta.validation.Valid;
+import jakarta.validation.constraints.NotEmpty;
+import jakarta.validation.constraints.NotNull;
+import jakarta.validation.constraints.Size;
 import lombok.Data;
 import java.time.LocalDate;
 import java.util.ArrayList;
@@ -31,6 +35,7 @@ public class Adopcion {
     private Integer id;
 
     // Referencia a otro microservicio: solo el ID (cada servicio tiene su propia BD, no hay FK)
+    @NotNull(message = "Falta adoptanteId")
     private Integer adoptanteId;
 
     @Schema(accessMode = Schema.AccessMode.READ_ONLY)
@@ -40,6 +45,7 @@ public class Adopcion {
     @Schema(accessMode = Schema.AccessMode.READ_ONLY)
     private EstadoAdopcion estado;
 
+    @Size(max = 255, message = "La observación admite como máximo 255 caracteres")
     private String observacion;
 
     // DETALLE: una fila por mascota en la tabla detalle_adopcion (columna adopcion_id).
@@ -47,6 +53,8 @@ public class Adopcion {
     // en la MISMA transacción. orphanRemoval: un detalle no existe sin su cabecera.
     @OneToMany(cascade = CascadeType.ALL, orphanRemoval = true, fetch = FetchType.EAGER)
     @JoinColumn(name = "adopcion_id")
+    @NotEmpty(message = "Agregue al menos una mascota a la solicitud")
+    @Valid  // valida también cada detalle (que traiga mascotaId)
     private List<DetalleAdopcion> detalles = new ArrayList<>();
 
     // No es columna: se llena con Feign al consultar

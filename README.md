@@ -141,7 +141,17 @@ Abre **http://localhost:4200**. El frontend solo habla con el Gateway (`http://l
 
 ### Pruebas con Postman
 
-En `docs/defensa/huellitas.postman_collection.json` hay una colección con 46 peticiones y sus tests. En Postman: *Import* → elige el archivo → *Run collection*. Debe ejecutarse con todo el sistema levantado.
+En `docs/defensa/huellitas.postman_collection.json` hay una colección con 50 peticiones y sus tests. En Postman: *Import* → elige el archivo → *Run collection*. Debe ejecutarse con todo el sistema levantado.
+
+### Pruebas unitarias
+
+No necesitan Docker ni otros servicios (usan Mockito). Desde la carpeta del servicio:
+
+```powershell
+.\mvnw test -Dtest=AdopcionServiceImplTest
+```
+
+Hay 24: `AdopcionServiceImplTest` (13, incluye la compensación de la Saga), `MascotaServiceImplTest` (6) y `AdoptanteValidacionTest` (5). Detalle en [docs/defensa/README.md](docs/defensa/README.md#7-validación-de-datos-y-pruebas-unitarias).
 
 ---
 

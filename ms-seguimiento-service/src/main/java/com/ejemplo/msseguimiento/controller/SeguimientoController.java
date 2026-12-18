@@ -3,6 +3,7 @@ package com.ejemplo.msseguimiento.controller;
 import com.ejemplo.msseguimiento.entity.Seguimiento;
 import com.ejemplo.msseguimiento.entity.Visita;
 import com.ejemplo.msseguimiento.service.SeguimientoService;
+import jakarta.validation.Valid;
 import lombok.RequiredArgsConstructor;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.*;
@@ -37,14 +38,14 @@ public class SeguimientoController {
 
     // Body: { "adopcionId": 1 }
     @PostMapping
-    public ResponseEntity<Seguimiento> crear(@RequestBody Seguimiento seguimiento) {
+    public ResponseEntity<Seguimiento> crear(@Valid @RequestBody Seguimiento seguimiento) {
         return ResponseEntity.ok(seguimientoService.crear(seguimiento.getAdopcionId()));
     }
 
     // Body: { "fecha": "2026-12-20", "estado": "BUENO", "nota": "..." }
     @PostMapping("/{id}/visita")
     public ResponseEntity<Seguimiento> agregarVisita(@PathVariable String id,
-                                                     @RequestBody Visita visita) {
+                                                     @Valid @RequestBody Visita visita) {
         return seguimientoService.agregarVisita(id, visita)
                 .map(ResponseEntity::ok)
                 .orElse(ResponseEntity.notFound().build());

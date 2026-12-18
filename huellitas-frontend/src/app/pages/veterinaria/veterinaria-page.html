@@ -12,7 +12,7 @@
     </label>
     <label>
       Fecha
-      <input type="date" formControlName="fecha">
+      <input type="date" formControlName="fecha" [max]="hoy">
     </label>
     <label>
       Tipo
@@ -31,7 +31,7 @@
       <input formControlName="descripcion" placeholder="Ej. Vacuna antirrábica, 1.ª dosis">
     </label>
     @if (form.touched && form.invalid) {
-      <small class="error completo">Complete mascota, fecha, tipo, descripción y veterinario</small>
+      <small class="error completo">Complete mascota, fecha (no futura), tipo, descripción y veterinario</small>
     }
     <div class="acciones completo">
       <button type="submit">{{ editandoId() ? 'Actualizar' : 'Guardar' }}</button>
@@ -44,12 +44,24 @@
 
 <section class="card">
   <h2>Controles veterinarios</h2>
+  <div class="filtros">
+    <input type="search" placeholder="Buscar por ID, mascota, descripción o veterinario"
+           [value]="busqueda()" (input)="busqueda.set(valor($event))">
+    <select [value]="filtroTipo()" (change)="filtroTipo.set($any(valor($event)))">
+      <option value="">Todos los tipos</option>
+      @for (t of tipos; track t) {
+        <option [value]="t">{{ t }}</option>
+      }
+    </select>
+    <button type="button" class="secundario" (click)="busqueda.set(''); filtroTipo.set('')">Limpiar</button>
+    <small>{{ filtrados().length }} de {{ controles().length }}</small>
+  </div>
   <table>
     <thead>
       <tr><th>ID</th><th>Fecha</th><th>Mascota</th><th>Tipo</th><th>Descripción</th><th>Veterinario</th><th></th></tr>
     </thead>
     <tbody>
-      @for (c of controles(); track c.id) {
+      @for (c of filtrados(); track c.id) {
         <tr>
           <td>{{ c.id }}</td>
           <td>{{ c.fecha | date: 'dd/MM/yyyy' }}</td>
@@ -63,7 +75,7 @@
           </td>
         </tr>
       } @empty {
-        <tr><td colspan="7">No hay controles registrados</td></tr>
+        <tr><td colspan="7">{{ controles().length ? 'Ningún control coincide con el filtro' : 'No hay controles registrados' }}</td></tr>
       }
     </tbody>
   </table>

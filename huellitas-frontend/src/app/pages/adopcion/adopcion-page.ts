@@ -1,13 +1,14 @@
 import { Component, OnInit, computed, inject, signal } from '@angular/core';
 import { DatePipe } from '@angular/common';
 import { FormBuilder, FormControl, ReactiveFormsModule, Validators } from '@angular/forms';
-import { Adopcion, nombresMascotas } from '../../models/adopcion';
+import { Adopcion, EstadoAdopcion, nombresMascotas } from '../../models/adopcion';
 import { Adoptante } from '../../models/adoptante';
 import { Mascota } from '../../models/mascota';
 import { AdopcionService } from '../../services/adopcion.service';
 import { AdoptanteService } from '../../services/adoptante.service';
 import { MascotaService } from '../../services/mascota.service';
 import { NotificacionService } from '../../services/notificacion.service';
+import { coincide, valor } from '../../utils/filtro';
 
 @Component({
   selector: 'app-adopcion-page',
@@ -26,6 +27,21 @@ export class AdopcionPage implements OnInit {
   readonly mascotas = signal<Mascota[]>([]);
   readonly adoptantes = signal<Adoptante[]>([]);
 
+  // Filtros de la tabla (en el navegador): texto libre o ID, y estado con botones
+  readonly valor = valor;
+  readonly busqueda = signal('');
+  readonly estadosFiltro: ('' | EstadoAdopcion)[] = ['', 'PENDIENTE', 'APROBADA', 'RECHAZADA'];
+  readonly filtroEstado = signal<'' | EstadoAdopcion>('');
+  readonly filtradas = computed(() => this.adopciones().filter(a =>
+    (!this.filtroEstado() || a.estado === this.filtroEstado()) &&
+    coincide(this.busqueda(), a.id, nombresMascotas(a), a.adoptante?.nombres, a.adoptante?.apellidos,
+      `${a.adoptante?.nombres} ${a.adoptante?.apellidos}`, a.adoptante?.dni, a.observacion)));
+
+  // Cuántas solicitudes hay en cada estado (para el texto de los botones)
+  contar(estado: '' | EstadoAdopcion): number {
+    return estado ? this.adopciones().filter(a => a.estado === estado).length : this.adopciones().length;
+  }
+
   // El "carrito": mascotas elegidas para esta solicitud (aún no se envía nada al backend)
   readonly carrito = signal<Mascota[]>([]);
 
@@ -40,7 +56,7 @@ export class AdopcionPage implements OnInit {
 
   readonly form = this.fb.nonNullable.group({
     adoptanteId: [0, Validators.min(1)],
-    observacion: ['']
+    observacion: ['', Validators.maxLength(255)]
   });
 
   ngOnInit(): void {

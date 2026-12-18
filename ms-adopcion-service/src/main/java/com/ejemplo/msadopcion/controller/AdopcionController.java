@@ -2,6 +2,7 @@ package com.ejemplo.msadopcion.controller;
 
 import com.ejemplo.msadopcion.entity.Adopcion;
 import com.ejemplo.msadopcion.service.AdopcionService;
+import jakarta.validation.Valid;
 import lombok.RequiredArgsConstructor;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.*;
@@ -26,10 +27,18 @@ public class AdopcionController {
                 .orElse(ResponseEntity.notFound().build());
     }
 
+    // Solicitudes de un adoptante: GET /adopcion/adoptante/3
+    // Vive aquí y no en ms-adoptante porque la relación adoptante-mascota solo existe en ms_adopcion
+    // (y que adoptante llame a adopción formaría un ciclo de Feign).
+    @GetMapping("/adoptante/{adoptanteId}")
+    public ResponseEntity<List<Adopcion>> listarPorAdoptante(@PathVariable Integer adoptanteId) {
+        return ResponseEntity.ok(adopcionService.listarPorAdoptante(adoptanteId));
+    }
+
     // Body (una o varias mascotas, como un carrito):
     // { "adoptanteId": 1, "observacion": "...", "detalles": [ {"mascotaId": 1}, {"mascotaId": 4} ] }
     @PostMapping
-    public ResponseEntity<Adopcion> crear(@RequestBody Adopcion adopcion) {
+    public ResponseEntity<Adopcion> crear(@Valid @RequestBody Adopcion adopcion) {
         return ResponseEntity.ok(adopcionService.crear(adopcion));
     }
 

@@ -50,7 +50,7 @@
       <input formControlName="observacion" placeholder="Ej. Tiene patio amplio">
     </label>
     @if (form.touched && (form.invalid || carrito().length === 0)) {
-      <small class="error completo">Seleccione el adoptante y agregue al menos una mascota</small>
+      <small class="error completo">Seleccione el adoptante y agregue al menos una mascota (observación: máx. 255 caracteres)</small>
     }
     <div class="acciones completo">
       <button type="submit">Registrar solicitud</button>
@@ -60,12 +60,23 @@
 
 <section class="card">
   <h2>Solicitudes</h2>
+  <div class="filtros">
+    <input type="search" placeholder="Buscar por ID, adoptante, DNI o mascota"
+           [value]="busqueda()" (input)="busqueda.set(valor($event))">
+    <div class="chips">
+      @for (e of estadosFiltro; track e) {
+        <button type="button" class="chip" [class.activo]="filtroEstado() === e" (click)="filtroEstado.set(e)">
+          {{ e || 'TODAS' }} ({{ contar(e) }})
+        </button>
+      }
+    </div>
+  </div>
   <table>
     <thead>
       <tr><th>ID</th><th>Fecha</th><th>Mascotas</th><th>Adoptante</th><th>Observación</th><th>Estado</th><th></th></tr>
     </thead>
     <tbody>
-      @for (a of adopciones(); track a.id) {
+      @for (a of filtradas(); track a.id) {
         <tr>
           <td>{{ a.id }}</td>
           <td>{{ a.fecha | date: 'dd/MM/yyyy' }}</td>
@@ -83,7 +94,7 @@
           </td>
         </tr>
       } @empty {
-        <tr><td colspan="7">No hay solicitudes registradas</td></tr>
+        <tr><td colspan="7">{{ adopciones().length ? 'Ninguna solicitud coincide con el filtro' : 'No hay solicitudes registradas' }}</td></tr>
       }
     </tbody>
   </table>

@@ -19,7 +19,7 @@
     </label>
     <label>
       Edad (años)
-      <input type="number" min="0" formControlName="edad">
+      <input type="number" min="0" max="30" formControlName="edad">
     </label>
     <label>
       Sexo
@@ -33,7 +33,7 @@
       <input formControlName="fotoUrl" placeholder="https://...">
     </label>
     @if (form.touched && form.invalid) {
-      <small class="error completo">Complete nombre, especie, sexo y una edad válida</small>
+      <small class="error completo">Complete nombre, especie y sexo; la edad va de 0 a 30 años y la foto debe ser un enlace http(s)</small>
     }
     <div class="acciones completo">
       <button type="submit">{{ editandoId() ? 'Actualizar' : 'Guardar' }}</button>
@@ -46,12 +46,23 @@
 
 <section class="card">
   <h2>Mascotas del refugio</h2>
+  <div class="filtros">
+    <input type="search" placeholder="Buscar por ID, nombre, especie o raza"
+           [value]="busqueda()" (input)="busqueda.set(valor($event))">
+    <select [value]="filtroEstado()" (change)="filtroEstado.set($any(valor($event)))">
+      <option value="">Todos los estados</option>
+      <option value="DISPONIBLE">DISPONIBLE</option>
+      <option value="ADOPTADA">ADOPTADA</option>
+    </select>
+    <button type="button" class="secundario" (click)="limpiarFiltros()">Limpiar</button>
+    <small>{{ filtradas().length }} de {{ mascotas().length }}</small>
+  </div>
   <table>
     <thead>
       <tr><th>Foto</th><th>ID</th><th>Nombre</th><th>Especie / raza</th><th>Edad</th><th>Sexo</th><th>Estado</th><th></th></tr>
     </thead>
     <tbody>
-      @for (m of mascotas(); track m.id) {
+      @for (m of filtradas(); track m.id) {
         <tr>
           <td>
             @if (m.fotoUrl) {
@@ -72,7 +83,7 @@
           </td>
         </tr>
       } @empty {
-        <tr><td colspan="8">No hay mascotas registradas</td></tr>
+        <tr><td colspan="8">{{ mascotas().length ? 'Ninguna mascota coincide con el filtro' : 'No hay mascotas registradas' }}</td></tr>
       }
     </tbody>
   </table>

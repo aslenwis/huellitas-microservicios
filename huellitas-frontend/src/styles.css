@@ -40,3 +40,10 @@ code { font-size: 12px; background: #f1f5f9; padding: 1px 4px; border-radius: 4p
 .estado.ADOPTADA { background: #dbeafe; color: #1e40af; }
 .estado.PENDIENTE, .estado.REGULAR { background: #fef3c7; color: #92400e; }
 .estado.RECHAZADA, .estado.PREOCUPANTE { background: #fee2e2; color: #991b1b; }
+/* Filtros de las listas (búsqueda en el navegador) */
+.filtros { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; margin-bottom: 12px; }
+.filtros input[type=search] { flex: 1 1 260px; }
+.filtros small { color: #64748b; }
+.chips { display: flex; flex-wrap: wrap; gap: 6px; }
+button.chip { background: #e5e7eb; color: #1f2328; border-radius: 999px; padding: 6px 12px; font-size: 13px; }
+button.chip.activo { background: #1f2937; color: #fff; }

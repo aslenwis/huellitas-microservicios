@@ -2,6 +2,7 @@ package com.ejemplo.msseguimiento.entity;
 
 import com.ejemplo.msseguimiento.dto.Adopcion;
 import io.swagger.v3.oas.annotations.media.Schema;
+import jakarta.validation.constraints.NotNull;
 import lombok.Data;
 import org.springframework.data.annotation.Id;
 import org.springframework.data.annotation.Transient;
@@ -21,6 +22,7 @@ public class Seguimiento {
     private String id;
 
     // Referencia a ms-adopcion-service: solo el ID
+    @NotNull(message = "Falta adopcionId")
     private Integer adopcionId;
 
     @Schema(accessMode = Schema.AccessMode.READ_ONLY)

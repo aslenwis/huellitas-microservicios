@@ -7,6 +7,7 @@ import jakarta.persistence.GeneratedValue;
 import jakarta.persistence.GenerationType;
 import jakarta.persistence.Id;
 import jakarta.persistence.Transient;
+import jakarta.validation.constraints.NotNull;
 import lombok.Data;
 
 // DETALLE de la solicitud: cada mascota del "carrito" es una fila.
@@ -20,6 +21,7 @@ public class DetalleAdopcion {
     private Integer id;
 
     // Solo el ID: la mascota vive en otra base (ms_mascota)
+    @NotNull(message = "Falta mascotaId en un detalle")
     private Integer mascotaId;
 
     // No es columna: se llena con Feign al consultar

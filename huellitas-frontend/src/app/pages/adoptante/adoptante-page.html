@@ -15,7 +15,7 @@
     </label>
     <label>
       Teléfono
-      <input formControlName="telefono">
+      <input formControlName="telefono" maxlength="9" placeholder="9 dígitos (opcional)">
     </label>
     <label>
       Correo
@@ -26,7 +26,7 @@
       <input formControlName="direccion">
     </label>
     @if (form.touched && form.invalid) {
-      <small class="error completo">DNI de 8 dígitos, nombres y apellidos son obligatorios; el correo debe ser válido</small>
+      <small class="error completo">DNI de 8 dígitos, nombres y apellidos son obligatorios; el teléfono (si se pone) tiene 9 dígitos y el correo debe ser válido</small>
     }
     <div class="acciones completo">
       <button type="submit">{{ editandoId() ? 'Actualizar' : 'Guardar' }}</button>
@@ -37,14 +37,51 @@
   </form>
 </section>
 
+@if (consultado(); as c) {
+  <!-- Datos de GET /adopcion/adoptante/{id}: la relación adoptante-mascota vive en ms-adopcion -->
+  <section class="card resaltada">
+    <div class="cabecera">
+      <div>
+        <h2>Solicitudes de {{ c.nombres }} {{ c.apellidos }}</h2>
+        <small>Mascotas adoptadas: <strong>{{ adoptadas() || 'ninguna todavía' }}</strong></small>
+      </div>
+      <button type="button" class="secundario" (click)="consultado.set(null)">Cerrar</button>
+    </div>
+    <table>
+      <thead>
+        <tr><th>ID</th><th>Fecha</th><th>Mascotas</th><th>Observación</th><th>Estado</th></tr>
+      </thead>
+      <tbody>
+        @for (s of solicitudes(); track s.id) {
+          <tr>
+            <td>{{ s.id }}</td>
+            <td>{{ s.fecha | date: 'dd/MM/yyyy' }}</td>
+            <td>{{ nombresMascotas(s) }}</td>
+            <td>{{ s.observacion }}</td>
+            <td><span class="estado" [class]="s.estado">{{ s.estado }}</span></td>
+          </tr>
+        } @empty {
+          <tr><td colspan="5">No tiene solicitudes</td></tr>
+        }
+      </tbody>
+    </table>
+  </section>
+}
+
 <section class="card">
   <h2>Adoptantes</h2>
+  <div class="filtros">
+    <input type="search" placeholder="Buscar por ID, DNI, nombre, teléfono o correo"
+           [value]="busqueda()" (input)="busqueda.set(valor($event))">
+    <button type="button" class="secundario" (click)="busqueda.set('')">Limpiar</button>
+    <small>{{ filtrados().length }} de {{ adoptantes().length }}</small>
+  </div>
   <table>
     <thead>
       <tr><th>ID</th><th>DNI</th><th>Nombre</th><th>Teléfono</th><th>Correo</th><th>Dirección</th><th></th></tr>
     </thead>
     <tbody>
-      @for (a of adoptantes(); track a.id) {
+      @for (a of filtrados(); track a.id) {
         <tr>
           <td>{{ a.id }}</td>
           <td>{{ a.dni }}</td>
@@ -53,12 +90,13 @@
           <td>{{ a.correo }}</td>
           <td>{{ a.direccion }}</td>
           <td class="acciones">
+            <button (click)="verSolicitudes(a)">Solicitudes</button>
             <button class="secundario" (click)="editar(a)">Editar</button>
             <button class="peligro" (click)="eliminar(a)">Eliminar</button>
           </td>
         </tr>
       } @empty {
-        <tr><td colspan="7">No hay adoptantes registrados</td></tr>
+        <tr><td colspan="7">{{ adoptantes().length ? 'Ningún adoptante coincide con la búsqueda' : 'No hay adoptantes registrados' }}</td></tr>
       }
     </tbody>
   </table>

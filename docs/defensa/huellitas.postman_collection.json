@@ -182,6 +182,41 @@
           ]
         },
         {
+          "name": "Crear mascota con datos inválidos (400)",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{gateway}}/mascota",
+            "description": "Bean Validation: @NotBlank, @Max, @Pattern en la entidad Mascota y @Valid en el controller. El ManejadorErrores junta los mensajes en \"message\".",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"especie\": \"Perro\",\n  \"edad\": 50,\n  \"sexo\": \"X\",\n  \"fotoUrl\": \"foto.jpg\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Status 400', () => pm.response.to.have.status(400));",
+                  "pm.test('Mensaje con las reglas que fallaron', () => pm.expect(pm.response.json().message).to.include('El nombre es obligatorio'));"
+                ]
+              }
+            }
+          ]
+        },
+        {
           "name": "Listar mascotas",
           "request": {
             "method": "GET",
@@ -350,6 +385,41 @@
                 "type": "text/javascript",
                 "exec": [
                   "pm.test('Status 409', () => pm.response.to.have.status(409));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Crear adoptante con DNI inválido (400)",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{gateway}}/adoptante",
+            "description": "Bean Validation: @Pattern(\\\\d{8}) en el DNI, @Pattern(\\\\d{9}) en el teléfono y @Email en el correo.",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"dni\": \"1234567\",\n  \"nombres\": \"Ana\",\n  \"apellidos\": \"Quispe\",\n  \"telefono\": \"abc\",\n  \"correo\": \"ana.correo.com\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Status 400', () => pm.response.to.have.status(400));",
+                  "pm.test('Mensaje: DNI de 8 dígitos', () => pm.expect(pm.response.json().message).to.include('8 dígitos'));"
                 ]
               }
             }
@@ -615,6 +685,31 @@
                 "exec": [
                   "pm.test('Status 200', () => pm.response.to.have.status(200));",
                   "pm.test('estado = ADOPTADA', () => pm.expect(pm.response.json().estado).to.eql('ADOPTADA'));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Solicitudes del adoptante (sus mascotas adoptadas)",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": "{{gateway}}/adopcion/adoptante/{{adoptanteId}}",
+            "description": "findByAdoptanteId en AdopcionRepository (Spring Data arma el SQL por el nombre del método). Las mascotas llegan completadas por Feign."
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Status 200', () => pm.response.to.have.status(200));",
+                  "pm.test('Incluye la solicitud aprobada con sus 2 mascotas', () => {",
+                  "  const s = pm.response.json().find(a => a.id == pm.collectionVariables.get('adopcionId'));",
+                  "  pm.expect(s.estado).to.eql('APROBADA');",
+                  "  pm.expect(s.detalles).to.have.lengthOf(2);",
+                  "});"
                 ]
               }
             }
@@ -889,6 +984,45 @@
                 "exec": [
                   "pm.test('Status 400', () => pm.response.to.have.status(400));",
                   "pm.test('Mensaje: No existe la mascota', () => pm.expect(pm.response.json().message).to.include('No existe la mascota'));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Control sin tipo y con fecha futura (400)",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{gateway}}/veterinaria",
+            "description": "Bean Validation: @NotNull en tipo y @PastOrPresent en fecha (entidad Control).",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"mascotaId\": {{mascotaId}},\n  \"fecha\": \"2099-01-01\",\n  \"descripcion\": \"Consulta\",\n  \"veterinario\": \"Dr. Mamani\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Status 400', () => pm.response.to.have.status(400));",
+                  "pm.test('Mensaje: tipo obligatorio y fecha no futura', () => {",
+                  "  const m = pm.response.json().message;",
+                  "  pm.expect(m).to.include('tipo es obligatorio');",
+                  "  pm.expect(m).to.include('no puede ser futura');",
+                  "});"
                 ]
               }
             }

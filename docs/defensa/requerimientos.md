@@ -51,7 +51,7 @@ Prioridad: **Alta** = sin esto el sistema no cumple su propósito; **Media** = n
 | ID | Requerimiento | Prioridad |
 |---|---|---|
 | RF-01 | Registrar una mascota con nombre, especie, raza, edad, sexo y enlace a su foto. Toda mascota nueva queda `DISPONIBLE`. | Alta |
-| RF-02 | Listar las mascotas con su foto y su estado, y buscar una por su ID. | Alta |
+| RF-02 | Listar las mascotas con su foto y su estado, buscar una por su ID y filtrar la lista por nombre, especie, raza o estado. | Alta |
 | RF-03 | Editar los datos de una mascota sin perder su estado. | Media |
 | RF-04 | Eliminar una mascota. | Baja |
 | RF-05 | Cambiar el estado de **varias mascotas en una sola operación** (todas o ninguna). Lo usa el servicio de adopción al aprobar. | Alta |
@@ -61,14 +61,14 @@ Prioridad: **Alta** = sin esto el sistema no cumple su propósito; **Media** = n
 | ID | Requerimiento | Prioridad |
 |---|---|---|
 | RF-06 | Registrar un adoptante con DNI, nombres, apellidos, teléfono, correo y dirección. | Alta |
-| RF-07 | Listar, buscar por ID, editar y eliminar adoptantes. | Media |
+| RF-07 | Listar, buscar (por ID, DNI, nombre, teléfono o correo), editar y eliminar adoptantes, y consultar las solicitudes de un adoptante con las mascotas que adoptó. | Media |
 
 ### 3.3 Solicitudes de adopción (`ms-adopcion-service`)
 
 | ID | Requerimiento | Prioridad |
 |---|---|---|
 | RF-08 | Registrar una solicitud de adopción para un adoptante con **una o varias mascotas** (adopción múltiple). La solicitud queda `PENDIENTE` con la fecha del día. | Alta |
-| RF-09 | Listar las solicitudes mostrando el nombre de cada mascota y del adoptante, obtenidos de sus servicios. | Alta |
+| RF-09 | Listar las solicitudes mostrando el nombre de cada mascota y del adoptante, obtenidos de sus servicios, y filtrarlas por estado (`PENDIENTE`, `APROBADA`, `RECHAZADA`) o por texto. | Alta |
 | RF-10 | Aprobar una solicitud pendiente: la solicitud pasa a `APROBADA` y **todas** sus mascotas a `ADOPTADA`. | Alta |
 | RF-11 | Rechazar una solicitud pendiente con un motivo opcional: pasa a `RECHAZADA` y sus mascotas siguen `DISPONIBLE`. | Alta |
 | RF-12 | Eliminar una solicitud junto con su detalle de mascotas. | Baja |
@@ -78,7 +78,7 @@ Prioridad: **Alta** = sin esto el sistema no cumple su propósito; **Media** = n
 | ID | Requerimiento | Prioridad |
 |---|---|---|
 | RF-13 | Registrar un control veterinario de una mascota: fecha, tipo (`VACUNA`, `DESPARASITACION`, `CONSULTA`, `ESTERILIZACION`), descripción y veterinario. | Media |
-| RF-14 | Consultar el historial de controles de una mascota y la lista general; editar y eliminar controles. | Media |
+| RF-14 | Consultar el historial de controles de una mascota y la lista general (filtrable por texto y tipo); editar y eliminar controles. | Media |
 
 ### 3.5 Seguimiento post-adopción (`ms-seguimiento-service`)
 
@@ -86,7 +86,7 @@ Prioridad: **Alta** = sin esto el sistema no cumple su propósito; **Media** = n
 |---|---|---|
 | RF-15 | Iniciar el seguimiento de una adopción aprobada. | Media |
 | RF-16 | Registrar visitas al seguimiento: fecha, estado de la mascota (`BUENO`, `REGULAR`, `PREOCUPANTE`) y nota. | Media |
-| RF-17 | Listar los seguimientos con sus visitas, buscar el de una adopción y eliminarlo. | Baja |
+| RF-17 | Listar los seguimientos con sus visitas (filtrables por texto y por el estado de la última visita), buscar el de una adopción y eliminarlo. | Baja |
 
 ---
 
@@ -124,9 +124,9 @@ Prioridad: **Alta** = sin esto el sistema no cumple su propósito; **Media** = n
 | RNF-10 | Portabilidad | Las bases se levantan igual en cualquier computadora. | `docker-compose.yml` con un contenedor por base. |
 | RNF-11 | Seguridad | Solo la web autorizada puede llamar a la API desde el navegador. | CORS solo en el Gateway, con `allowedOrigins: http://localhost:4200`. El Config Server usa Basic Auth. |
 | RNF-12 | Interoperabilidad | La comunicación usa HTTP/REST con JSON. | Controllers `@RestController` y clientes OpenFeign. |
-| RNF-13 | Documentación | La API está documentada y se puede probar sin la web. | Swagger en `/doc/swagger-ui.html` de cada servicio; colección de Postman con 46 peticiones y 69 pruebas. |
-| RNF-14 | Mantenibilidad | El código de todos los servicios sigue la misma estructura. | Capas controller → service → repository → entity, más dto y feign; Lombok. |
-| RNF-15 | Usabilidad | El usuario ve si una operación funcionó o por qué falló. | Avisos verdes y rojos en Angular; el `errorInterceptor` muestra el `message` que envía el backend. |
+| RNF-13 | Documentación | La API está documentada y se puede probar sin la web. | Swagger en `/doc/swagger-ui.html` de cada servicio; colección de Postman con 50 peticiones y 77 pruebas. |
+| RNF-14 | Mantenibilidad | El código de todos los servicios sigue la misma estructura y la lógica principal tiene pruebas automáticas. | Capas controller → service → repository → entity, más dto y feign; Lombok. 24 pruebas unitarias con JUnit 5 y Mockito (adopción, mascota, validación de adoptante). |
+| RNF-15 | Usabilidad e integridad de datos | El usuario ve si una operación funcionó o por qué falló, y no se guardan datos inválidos aunque se llame a la API sin la web. | Validación en Angular (`Validators`) y en el backend (Bean Validation con `@Valid`, 400 con mensaje); avisos verdes y rojos; el `errorInterceptor` muestra el `message`. Filtros de búsqueda en cada lista. |
 
 ---
 
@@ -249,18 +249,18 @@ flowchart LR
 | Requerimiento | Microservicio | Endpoint | Pantalla | Prueba en Postman |
 |---|---|---|---|---|
 | RF-01 | mascota | `POST /mascota` | Mascotas | Crear mascota |
-| RF-02 | mascota | `GET /mascota`, `GET /mascota/{id}` | Mascotas | Listar mascotas, Buscar mascota, Buscar mascota inexistente (404) |
+| RF-02 | mascota | `GET /mascota`, `GET /mascota/{id}` | Mascotas (buscador y filtro de estado) | Listar mascotas, Buscar mascota, Buscar mascota inexistente (404) |
 | RF-03 | mascota | `PUT /mascota/{id}` | Mascotas | Actualizar mascota (sin estado: lo conserva) |
 | RF-04 | mascota | `DELETE /mascota/{id}` | Mascotas | Eliminar mascota |
 | RF-05 | mascota | `PUT /mascota/estado` | — (lo usa adopción) | Lote en mascota con una ya ADOPTADA (400) |
-| RF-06 | adoptante | `POST /adoptante` | Adoptantes | Crear adoptante, DNI repetido (409) |
-| RF-07 | adoptante | `GET`, `PUT`, `DELETE /adoptante/{id}` | Adoptantes | Listar y Buscar adoptante |
+| RF-06 | adoptante | `POST /adoptante` | Adoptantes | Crear adoptante, DNI repetido (409), DNI inválido (400) |
+| RF-07 | adoptante, adopcion | `GET`, `PUT`, `DELETE /adoptante/{id}`, `GET /adopcion/adoptante/{id}` | Adoptantes (buscador y botón Solicitudes) | Listar y Buscar adoptante, Solicitudes del adoptante |
 | RF-08 | adopcion | `POST /adopcion` | Solicitudes | Crear solicitud con 2 mascotas, mascota repetida (400), sin mascotas (400) |
-| RF-09 | adopcion | `GET /adopcion` | Solicitudes | Listar solicitudes (con mascotas y adoptante) |
+| RF-09 | adopcion | `GET /adopcion` | Solicitudes (botones por estado) | Listar solicitudes (con mascotas y adoptante) |
 | RF-10 | adopcion → mascota | `PUT /adopcion/{id}/aprobar` | Solicitudes | Aprobar solicitud, Ver mascota 3: también ADOPTADA |
 | RF-11 | adopcion | `PUT /adopcion/{id}/rechazar` | Solicitudes | Rechazar solicitud 2 |
 | RF-12 | adopcion | `DELETE /adopcion/{id}` | Solicitudes | Eliminar solicitud |
-| RF-13 | veterinaria → mascota | `POST /veterinaria` | Veterinaria | Registrar control, Control de mascota inexistente (400) |
+| RF-13 | veterinaria → mascota | `POST /veterinaria` | Veterinaria | Registrar control, Control de mascota inexistente (400), Control sin tipo y con fecha futura (400) |
 | RF-14 | veterinaria | `GET /veterinaria/mascota/{id}` | Veterinaria | Historial de la mascota |
 | RF-15 | seguimiento → adopcion | `POST /seguimiento` | Seguimiento | Iniciar seguimiento, repetido (409), de solicitud RECHAZADA (400) |
 | RF-16 | seguimiento | `POST /seguimiento/{id}/visita` | Seguimiento | Agregar visita 1 y 2 |

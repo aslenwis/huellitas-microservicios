@@ -2,6 +2,7 @@ package com.ejemplo.msveterinaria.controller;
 
 import com.ejemplo.msveterinaria.entity.Control;
 import com.ejemplo.msveterinaria.service.ControlService;
+import jakarta.validation.Valid;
 import lombok.RequiredArgsConstructor;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.*;
@@ -34,13 +35,13 @@ public class ControlController {
     }
 
     @PostMapping
-    public ResponseEntity<Control> guardar(@RequestBody Control control) {
+    public ResponseEntity<Control> guardar(@Valid @RequestBody Control control) {
         return ResponseEntity.ok(controlService.guardar(control));
     }
 
     @PutMapping("/{id}")
     public ResponseEntity<Control> actualizar(@PathVariable Integer id,
-                                              @RequestBody Control control) {
+                                              @Valid @RequestBody Control control) {
         return controlService.actualizar(id, control)
                 .map(ResponseEntity::ok)
                 .orElse(ResponseEntity.notFound().build());

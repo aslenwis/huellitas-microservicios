@@ -2,6 +2,7 @@ package com.ejemplo.msadoptante.controller;
 
 import com.ejemplo.msadoptante.entity.Adoptante;
 import com.ejemplo.msadoptante.service.AdoptanteService;
+import jakarta.validation.Valid;
 import lombok.RequiredArgsConstructor;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
@@ -28,7 +29,7 @@ public class AdoptanteController {
     }
 
     @PostMapping
-    public ResponseEntity<Adoptante> guardar(@RequestBody Adoptante adoptante) {
+    public ResponseEntity<Adoptante> guardar(@Valid @RequestBody Adoptante adoptante) {
         // DNI repetido: 409 Conflict en vez del 500 que daría la restricción unique de la BD
         if (adoptanteService.existeDni(adoptante.getDni())) {
             return ResponseEntity.status(HttpStatus.CONFLICT).build();
@@ -38,7 +39,7 @@ public class AdoptanteController {
 
     @PutMapping("/{id}")
     public ResponseEntity<Adoptante> actualizar(@PathVariable Integer id,
-                                                @RequestBody Adoptante adoptante) {
+                                                @Valid @RequestBody Adoptante adoptante) {
         return adoptanteService.actualizar(id, adoptante)
                 .map(ResponseEntity::ok)
                 .orElse(ResponseEntity.notFound().build());

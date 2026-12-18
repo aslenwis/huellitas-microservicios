@@ -42,7 +42,7 @@
         <input formControlName="nota" placeholder="Ej. Se adapta bien, buen peso">
       </label>
       @if (formVisita.touched && formVisita.invalid) {
-        <small class="error completo">Complete fecha, estado y nota</small>
+        <small class="error completo">Complete fecha, estado y nota (máx. 500 caracteres)</small>
       }
       <div class="acciones completo">
         <button type="submit">Guardar visita</button>
@@ -52,8 +52,24 @@
   </section>
 }
 
+<section class="card">
+  <div class="filtros">
+    <input type="search" placeholder="Buscar por N.º de adopción, mascota, adoptante o DNI"
+           [value]="busqueda()" (input)="busqueda.set(valor($event))">
+    <select [value]="filtroVisita()" (change)="filtroVisita.set($any(valor($event)))">
+      <option value="">Última visita: todas</option>
+      @for (e of estados; track e) {
+        <option [value]="e">Última visita: {{ e }}</option>
+      }
+      <option value="SIN_VISITAS">Sin visitas todavía</option>
+    </select>
+    <button type="button" class="secundario" (click)="busqueda.set(''); filtroVisita.set('')">Limpiar</button>
+    <small>{{ filtrados().length }} de {{ seguimientos().length }}</small>
+  </div>
+</section>
+
 <!-- Un bloque por documento de MongoDB; sus visitas vienen dentro del mismo documento -->
-@for (s of seguimientos(); track s.id) {
+@for (s of filtrados(); track s.id) {
   <section class="card">
     <div class="cabecera">
       <div>
@@ -86,5 +102,5 @@
     </table>
   </section>
 } @empty {
-  <section class="card">No hay seguimientos registrados</section>
+  <section class="card">{{ seguimientos().length ? 'Ningún seguimiento coincide con el filtro' : 'No hay seguimientos registrados' }}</section>
 }

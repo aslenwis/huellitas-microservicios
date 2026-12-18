@@ -6,6 +6,7 @@ import { EstadoVisita, Seguimiento, Visita } from '../../models/seguimiento';
 import { AdopcionService } from '../../services/adopcion.service';
 import { NotificacionService } from '../../services/notificacion.service';
 import { SeguimientoService } from '../../services/seguimiento.service';
+import { coincide, hoy, valor } from '../../utils/filtro';
 
 @Component({
   selector: 'app-seguimiento-page',
@@ -22,6 +23,19 @@ export class SeguimientoPage implements OnInit {
   readonly estados: EstadoVisita[] = ['BUENO', 'REGULAR', 'PREOCUPANTE'];
   readonly seguimientos = signal<Seguimiento[]>([]);
   readonly adopciones = signal<Adopcion[]>([]);
+  // Filtros (en el navegador): adopción, mascota o adoptante, y estado de la ÚLTIMA visita
+  readonly valor = valor;
+  readonly busqueda = signal('');
+  readonly filtroVisita = signal<'' | EstadoVisita | 'SIN_VISITAS'>('');
+  readonly filtrados = computed(() => this.seguimientos().filter(s => {
+    const ultima = s.visitas.at(-1);
+    const pasaEstado = !this.filtroVisita()
+      || (this.filtroVisita() === 'SIN_VISITAS' ? !ultima : ultima?.estado === this.filtroVisita());
+    const ad = s.adopcion?.adoptante;
+    return pasaEstado && coincide(this.busqueda(), s.adopcionId, nombresMascotas(s.adopcion),
+      ad?.nombres, ad?.apellidos, `${ad?.nombres} ${ad?.apellidos}`, ad?.dni);
+  }));
+
   // Seguimiento al que se le está agregando una visita (su id es el ObjectId de MongoDB)
   readonly seleccionado = signal<Seguimiento | null>(null);
 
@@ -38,7 +52,7 @@ export class SeguimientoPage implements OnInit {
   readonly formVisita = this.fb.nonNullable.group({
     fecha: [hoy(), Validators.required],
     estado: ['BUENO' as EstadoVisita, Validators.required],
-    nota: ['', Validators.required]
+    nota: ['', [Validators.required, Validators.maxLength(500)]]
   });
 
   ngOnInit(): void {
@@ -105,9 +119,4 @@ export class SeguimientoPage implements OnInit {
       error: () => {}
     });
   }
-}
-
-function hoy(): string {
-  const d = new Date();
-  return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
 }

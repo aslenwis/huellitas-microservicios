@@ -7,6 +7,7 @@ import java.util.Optional;
 public interface AdopcionService {
     List<Adopcion> listar();
     Optional<Adopcion> buscarPorId(Integer id);
+    List<Adopcion> listarPorAdoptante(Integer adoptanteId);
     Adopcion crear(Adopcion adopcion);
     Adopcion aprobar(Integer id);
     Adopcion rechazar(Integer id, String observacion);

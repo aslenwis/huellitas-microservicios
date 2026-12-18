@@ -1,4 +1,4 @@
-import { Component, OnInit, inject, signal } from '@angular/core';
+import { Component, OnInit, computed, inject, signal } from '@angular/core';
 import { DatePipe } from '@angular/common';
 import { FormBuilder, ReactiveFormsModule, Validators } from '@angular/forms';
 import { Control, TipoControl } from '../../models/control';
@@ -6,6 +6,7 @@ import { Mascota } from '../../models/mascota';
 import { ControlService } from '../../services/control.service';
 import { MascotaService } from '../../services/mascota.service';
 import { NotificacionService } from '../../services/notificacion.service';
+import { coincide, fechaNoFutura, hoy, valor } from '../../utils/filtro';
 
 @Component({
   selector: 'app-veterinaria-page',
@@ -22,13 +23,23 @@ export class VeterinariaPage implements OnInit {
   readonly controles = signal<Control[]>([]);
   readonly mascotas = signal<Mascota[]>([]);
   readonly editandoId = signal<number | null>(null);
+  readonly hoy = hoy();
+
+  // Filtros de la tabla (en el navegador): texto libre o ID, y tipo de control
+  readonly valor = valor;
+  readonly busqueda = signal('');
+  readonly filtroTipo = signal<'' | TipoControl>('');
+  readonly filtrados = computed(() => this.controles().filter(c =>
+    (!this.filtroTipo() || c.tipo === this.filtroTipo()) &&
+    coincide(this.busqueda(), c.id, c.mascota?.nombre, c.descripcion, c.veterinario)));
 
   readonly form = this.fb.nonNullable.group({
     mascotaId: [0, Validators.min(1)],
-    fecha: [hoy(), Validators.required],
+    // Mismas reglas que las anotaciones de la entidad Control en el backend
+    fecha: [hoy(), [Validators.required, fechaNoFutura]],
     tipo: ['VACUNA' as TipoControl, Validators.required],
-    descripcion: ['', Validators.required],
-    veterinario: ['', Validators.required]
+    descripcion: ['', [Validators.required, Validators.maxLength(255)]],
+    veterinario: ['', [Validators.required, Validators.maxLength(80)]]
   });
 
   ngOnInit(): void {
@@ -67,6 +78,7 @@ export class VeterinariaPage implements OnInit {
 
   editar(c: Control): void {
     this.editandoId.set(c.id ?? null);
+    window.scrollTo({ top: 0, behavior: 'smooth' }); // el formulario está arriba de la tabla
     this.form.setValue({
       mascotaId: c.mascotaId, fecha: c.fecha, tipo: c.tipo,
       descripcion: c.descripcion ?? '', veterinario: c.veterinario ?? ''
@@ -93,7 +105,3 @@ export class VeterinariaPage implements OnInit {
 }
 
 // Fecha de hoy en formato yyyy-MM-dd (el que usan <input type="date"> y LocalDate)
-function hoy(): string {
-  const d = new Date();
-  return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
-}

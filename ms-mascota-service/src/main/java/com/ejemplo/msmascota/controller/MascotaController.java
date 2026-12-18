@@ -4,6 +4,7 @@ import com.ejemplo.msmascota.dto.CambioEstadoLote;
 import com.ejemplo.msmascota.entity.EstadoMascota;
 import com.ejemplo.msmascota.entity.Mascota;
 import com.ejemplo.msmascota.service.MascotaService;
+import jakarta.validation.Valid;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.core.env.Environment;
@@ -38,13 +39,13 @@ public class MascotaController {
     }
 
     @PostMapping
-    public ResponseEntity<Mascota> guardar(@RequestBody Mascota mascota) {
+    public ResponseEntity<Mascota> guardar(@Valid @RequestBody Mascota mascota) {
         return ResponseEntity.ok(mascotaService.guardar(mascota));
     }
 
     @PutMapping("/{id}")
     public ResponseEntity<Mascota> actualizar(@PathVariable Integer id,
-                                              @RequestBody Mascota mascota) {
+                                              @Valid @RequestBody Mascota mascota) {
         return mascotaService.actualizar(id, mascota)
                 .map(ResponseEntity::ok)
                 .orElse(ResponseEntity.notFound().build());
@@ -62,7 +63,7 @@ public class MascotaController {
     // PUT /mascota/estado  body: { "ids": [1, 4], "estado": "ADOPTADA" }
     // Lo llama ms-adopcion al aprobar una adopción múltiple: cambia todas o ninguna.
     @PutMapping("/estado")
-    public ResponseEntity<List<Mascota>> cambiarEstadoLote(@RequestBody CambioEstadoLote cambio) {
+    public ResponseEntity<List<Mascota>> cambiarEstadoLote(@Valid @RequestBody CambioEstadoLote cambio) {
         return ResponseEntity.ok(mascotaService.cambiarEstadoLote(cambio.getIds(), cambio.getEstado()));
     }
 

@@ -153,6 +153,7 @@ classDiagram
         -AdopcionService adopcionService
         +listar() ResponseEntity~List~Adopcion~~
         +buscar(Integer id) ResponseEntity~Adopcion~
+        +listarPorAdoptante(Integer adoptanteId) ResponseEntity~List~Adopcion~~
         +crear(Adopcion a) ResponseEntity~Adopcion~
         +aprobar(Integer id) ResponseEntity~Adopcion~
         +rechazar(Integer id, String observacion) ResponseEntity~Adopcion~
@@ -162,6 +163,7 @@ classDiagram
         <<interface>>
         +listar() List~Adopcion~
         +buscarPorId(Integer id) Optional~Adopcion~
+        +listarPorAdoptante(Integer adoptanteId) List~Adopcion~
         +crear(Adopcion a) Adopcion
         +aprobar(Integer id) Adopcion
         +rechazar(Integer id, String observacion) Adopcion
@@ -179,6 +181,7 @@ classDiagram
     }
     class AdopcionRepository {
         <<interface>>
+        +findByAdoptanteId(Integer adoptanteId) List~Adopcion~
     }
     class JpaRepository~Adopcion, Integer~ {
         <<interface>>

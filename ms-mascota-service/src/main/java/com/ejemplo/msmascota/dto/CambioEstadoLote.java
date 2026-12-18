@@ -1,6 +1,8 @@
 package com.ejemplo.msmascota.dto;
 
 import com.ejemplo.msmascota.entity.EstadoMascota;
+import jakarta.validation.constraints.NotEmpty;
+import jakarta.validation.constraints.NotNull;
 import lombok.Data;
 import java.util.List;
 
@@ -9,6 +11,9 @@ import java.util.List;
 // Ejemplo: { "ids": [1, 4, 7], "estado": "ADOPTADA" }
 @Data
 public class CambioEstadoLote {
+    @NotEmpty(message = "Indique al menos una mascota (ids)")
     private List<Integer> ids;
+
+    @NotNull(message = "El estado es obligatorio (DISPONIBLE o ADOPTADA)")
     private EstadoMascota estado;
 }
